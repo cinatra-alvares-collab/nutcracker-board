@@ -195,6 +195,18 @@ dialog.names p{margin:0; color:#6a3a30}
 .namerow input:focus-visible{outline:3px solid var(--gold); outline-offset:1px}
 dialog.names .go{justify-self:stretch; font-size:1.15rem}
 #dlgSeg button[aria-pressed="true"]{background:#2f7d3f; border-color:#1d5228; color:#fff}
+/* short landscape screens (phones held sideways): die, roll button and commentary in a column left of the board */
+@media (orientation:landscape) and (max-height:560px) and (min-width:600px){
+  .game{--tb:0px; --panel:clamp(220px,30vw,300px); --side:clamp(120px, calc(100vw - var(--panel) - 100vh - 2 * var(--gap)), 210px)}
+  .stage{flex-direction:row; align-items:stretch; gap:var(--gap)}
+  .stage .turnbar{order:-1; flex:none; width:var(--side); min-width:0; align-self:stretch; display:flex; flex-direction:column; align-items:center;
+    gap:10px; padding:12px 10px; border-radius:24px}
+  .stage .turnbar .turn-side{display:flex; flex-direction:column; align-items:stretch; gap:8px; width:100%; flex:1; min-height:0}
+  .stage .turnbar #rollBtn{width:100%; padding-left:.4em; padding-right:.4em}
+  .stage .turnbar .status{flex:1; min-height:0; overflow-y:auto; font-size:.95rem; line-height:1.3; margin:0}
+  .boardbox{width:min(calc((100vh - 2 * var(--pad)) * .992), calc(100vw - var(--panel) - var(--side) - 2 * var(--gap) - 2 * var(--pad)));
+          width:min(calc((100dvh - 2 * var(--pad)) * .992), calc(100vw - var(--panel) - var(--side) - 2 * var(--gap) - 2 * var(--pad)))}
+}
 </style>
 </head>
 <body>
@@ -537,6 +549,25 @@ const esc=t=>String(t).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;
 const cleanName=t=>String(t||"").replace(/[\u0000-\u001f\u007f]/g,"").replace(/\s+/g," ").trim().slice(0,16);
 const label=p=>p.player||p.name;
 const who=p=>p.player ? `<strong style="color:${p.c}">${esc(p.player)}</strong> <span class="as">(${p.name})</span>` : `<strong style="color:${p.c}">${p.name}</strong>`;
+/* cheeky Nutcracker commentary */
+const nm=p=>`<strong style="color:${p.c}">${esc(label(p))}</strong>`;
+const LINES={
+  start:["{n} rolls {v} and tiptoes onto the board at {to}. Let the ballet begin!","Curtain up! {n} rolls {v} and twirls onto {to}.","{n} rolls {v} and marches onto the board at {to}. Left, right, left!"],
+  small:["{n} rolls a {v} and tiptoes to {to}. Very balletic.","A {v}? {n} minces over to {to} like a sugarplum in new slippers.","{n} rolls {v} and shuffles to {to}. Slow and stately, like a royal procession.","{n} creeps {v} to {to}, quiet as a mouse. Suspicious."],
+  walk:["{n} rolls {v} and marches to {to}. Left, right, left!","{n} pirouettes {v} squares to {to}.","{n} skips {v} squares to {to}, jingling all the way.","Ta-ran-ta-ra! {n} rolls {v} and parades to {to}.","{n} waltzes {v} squares to {to}. The Sugar Plum Fairy approves.","{n} takes {v} merry steps to {to}. Someone’s been at the gingerbread.","{n} rolls {v} and trots to {to}. Not a mouse in sight… yet.","{n} prances {v} squares to {to} like a reindeer on a sugar rush.","{n} rolls {v} and glides to {to} on freshly fallen snow."],
+  ladder:["{n} lands on {to} and scampers up the ladder to {d}! Clara would be proud.","Up, up and away! {n} climbs from {to} to {d}, faster than the tree grows at midnight.","{n} finds a ladder on {to} and shoots up to {d}. Proper Nutcracker heroics.","Hark! {n} climbs from {to} to {d}. The toy soldiers salute.","{n} hops on a ladder at {to} and ends up on {d}. Someone’s on the nice list."],
+  tail:["Squeak! {n} lands on {to} and slides down the mouse’s tail to {d}.","The Mouse King strikes! {n} whooshes from {to} down to {d}.","Oh, fudge. {n} slips down a tail from {to} to {d}. The mice are giggling.","{n} steps on a tail at {to}… wheee, all the way to {d}. Rude of that mouse.","Bah, humbug! {n} tumbles from {to} to {d} on a mouse’s tail."],
+  tail99:["Heartbreak at 99! The trumpeting mouse sends {n} all the way down to 19. Ta-ran-ta-ouch.","So close, and yet… the trumpet mouse toots {n} from 99 all the way down to 19!"],
+  bump:["{n} rolls {v}, but the crown needs exactly {need}. Back to the sugarplums on {from}.","So close! {n} needs a {need}, rolls a {v}, and waits on {from}. Patience, little nutcracker.","Too many sugarplums: a {v}! {n} needs exactly {need} and stays put on {from}.","{n} rolls {v} and overshoots the crown. The Mouse King snickers. Still on {from}."],
+  six:["A six! The Nutcracker grants another roll.","Six! Encore, encore!","A six! Another go, you lucky sugarplum.","Six! The orchestra plays on. Roll again."],
+  sixOther:["A six! {n} gets an encore.","Six! {n} rolls again. The Mouse King is not amused.","A six! Another go for {n}, the lucky sugarplum."],
+  next:["Over to {n}.","{n}, you’re on!","Curtain up for {n}.","{n}, the stage is yours.","Your cue, {n}."],
+  mine:["Your turn, break a leg!","Your turn! Shake that die.","Your turn. The Sugar Plum Fairy is watching.","Your cue! Make it a merry one."],
+};
+let lastLine={};
+function quip(kind,vars){ const a=LINES[kind]; let i=Math.floor(Math.random()*a.length); if(a.length>1&&i===lastLine[kind]) i=(i+1)%a.length; lastLine[kind]=i;
+  return a[i].replace(/\{(\w+)\}/g,(_,k)=>vars[k]!==undefined?vars[k]:""); }
+const steady=(kind,vars,seed)=>{ const a=LINES[kind]; return a[Math.abs(seed)%a.length].replace(/\{(\w+)\}/g,(_,k)=>vars[k]!==undefined?vars[k]:""); };
 const store={get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
 let localNames=store.get("lmt-local-names",[]), onlineNames=[];
 { const n=+store.get("lmt-count",2); if(n>=1&&n<=4) count=n; }
@@ -593,9 +624,9 @@ function prompt0(){
   if(waitingForOpponent()){ say(`Looking for an opponent… This usually takes a moment if someone else is looking too. You can also send a friend the code <strong>${code}</strong>.`); return; }
   if(mode==="online" && !isPublic && liveCount()<2 && players.every(p=>p.pos===0)){ say(`Share the code <strong>${code}</strong> so up to 3 friends can join, or roll to start on your own.`); return; }
   const p=players[turn];
-  if(mode==="online" && turn===mySlot) say(`Your turn, ${who(p)}! Roll the die.`);
-  else if(p.pos===0) say(`${who(p)}, roll to step onto the board.`);
-  else say(`${who(p)}’s turn.`);
+  if(mode==="online" && turn===mySlot) say(`Your turn, ${nm(p)}! Give that die a festive shake.`);
+  else if(p.pos===0) say(`${who(p)}, roll to tiptoe onto the board.`);
+  else say(steady("next",{n:nm(p)},turn+p.pos));
 }
 function newGame(){ build(mode==="local"?count:players.length); prompt0(); }
 
@@ -715,31 +746,30 @@ async function applyMove(m){
   showDie(m.v); await sleep(60);
   if(m.kind==="bump"){
     Snd.bump();
-    say(`${who(p)} rolled ${m.v} but needs exactly ${100-m.from} to reach the crown. Staying on ${m.from}.`);
+    say(quip("bump",{n:nm(p),v:m.v,need:100-m.from,from:m.from}));
   } else {
     if(p.pos===0){ const [x,y]=center(1); p.x=x-80; p.y=y; setPos(p,x-80,y); p.el.setAttribute("visibility","visible"); }
     for(let s=m.from+1;s<=m.to;s++){ p.pos=s; const [x,y]=center(s); Snd.step(); await tween(p,x,y,170); await sleep(30); }
     popIcon(m.to);
-    let msg=`${who(p)} rolled ${m.v} and moved to ${m.to}.`;
+    let msg=quip(m.from===0?"start":m.v<=2?"small":"walk",{n:nm(p),v:m.v,to:m.to});
     if(m.kind==="ladder"||m.kind==="tail"){
       await sleep(220);
       m.kind==="ladder"?Snd.ladder():Snd.tail();
       await follow(p,ROUTE[m.to],m.kind==="ladder"?800:1300);
-      msg= m.kind==="ladder"?`${who(p)} rolled ${m.v}, landed on ${m.to} and climbed the ladder to ${m.dest}!`
-                            :`${who(p)} rolled ${m.v}, landed on ${m.to} and slid down the mouse’s tail to ${m.dest}.`;
+      msg=quip(m.kind==="ladder"?"ladder":m.to===99?"tail99":"tail",{n:nm(p),v:m.v,to:m.to,d:m.dest});
     }
     p.pos=m.dest; const [cx,cy]=center(m.dest); setPos(p,cx,cy);
     if(m.dest!==m.to) popIcon(m.dest);
     if(m.win){ Snd.win(); over=true; busy=false; renderPlayers(); refresh(); celebrate(p);
-      say(`${who(p)} reached the crown on 100 and wins! Press New game to play again.`); return; }
+      say(`${nm(p)} reaches the crown on 100 and rules the Land of Sweets! 👑 Press New game for another round.`); return; }
     say(msg);
   }
   await sleep(300);
   turn=m.next; busy=false; renderPlayers(); refresh();
   { const n=players[turn]; if(n && n.pos) setTimeout(()=>lookAt(n.x,n.y,true),350); }
   const n=players[turn];
-  if(m.again){ Snd.ladder(); statusEl.innerHTML+= (mode==="online" && turn!==mySlot) ? ` <strong>A six! ${esc(label(n))} rolls again.</strong>` : ` <strong>A six! Roll again.</strong>`; return; }
-  statusEl.innerHTML+= (mode==="online" && turn===mySlot) ? ` <strong>Your turn!</strong>` : ` <span style="opacity:.75">Next: ${who(n)}.</span>`;
+  if(m.again){ Snd.ladder(); statusEl.innerHTML+= ` <strong>${(mode==="online" && turn!==mySlot) ? quip("sixOther",{n:esc(label(n))}) : quip("six",{})}</strong>`; return; }
+  statusEl.innerHTML+= (mode==="online" && turn===mySlot) ? ` <strong>${quip("mine",{})}</strong>` : ` <span style="opacity:.8">${quip("next",{n:nm(n)})}</span>`;
 }
 
 /* ---------- online play (the server keeps the game) ---------- */
@@ -939,7 +969,7 @@ else if(qp.has("quick")){ try{ history.replaceState(null,"","/play/"); }catch(e)
 else if(qp.has("create")){ try{ history.replaceState(null,"","/play/"); }catch(e){} createGame(); }
 else { const g=loadLocal();
   if(g && (g.pos.some(v=>v>0) || localNames.slice(0,g.n).some(Boolean))){ setCount(g.n); build(g.n,g.pos,Math.min(g.turn,g.n-1),!!g.over); prompt0();
-    const w=players.find(p=>p.pos===100); if(over && w) say(`${who(w)} reached the crown on 100 and wins! Press New game to play again.`); }
+    const w=players.find(p=>p.pos===100); if(over && w) say(`${nm(w)} reaches the crown on 100 and rules the Land of Sweets! 👑 Press New game for another round.`); }
   else askLocalNames(); }
 })();
 </script>
