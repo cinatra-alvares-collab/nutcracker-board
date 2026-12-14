@@ -102,6 +102,7 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 .net{font-size:1.02rem; color:#5a2f26; margin:0}
 .tag{font-size:.75rem; font-family:var(--serif); font-weight:700; color:#fff; background:#2f7d3f; border-radius:99px; padding:1px 7px; margin-left:4px}
 .tag.off{background:#9a8a86}
+.online .invite{width:100%; text-transform:none; letter-spacing:0; text-align:left; font-weight:400}
 .invite{width:100%; font-family:var(--body); font-size:.95rem; padding:.4em .7em; border-radius:10px; border:2px dashed var(--pink); background:var(--cream); color:var(--ink)}
 [hidden]{display:none !important}
 .top{margin:0 0 -4px}
@@ -397,7 +398,7 @@ function figure(c){ const h=c.h, w=h*c.ar;
 function setTag(p){
   const g=p.el.querySelector(".nametag"), t=g.querySelector("text"), r=g.querySelector("rect");
   if(!p.player){ g.setAttribute("visibility","hidden"); return; }
-  t.textContent=p.player; g.setAttribute("visibility","visible");
+  t.textContent=p.player; g.setAttribute("visibility","inherit");
   let w=p.player.length*14+26; try{ const L=t.getComputedTextLength(); if(L>0) w=L+28; }catch(e){}
   r.setAttribute("x",(-w/2).toFixed(1)); r.setAttribute("width",w.toFixed(1));
 }
