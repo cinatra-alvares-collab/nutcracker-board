@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 10000;
 const PUBLIC = path.join(__dirname, "public");
 
 /* ---------------- board rules ---------------- */
-const JUMP = { 3: 24, 40: 59, 46: 65, 68: 89, 82: 39, 74: 52, 31: 6 };
+const JUMP = { 3: 24, 40: 59, 46: 65, 68: 89, 81: 62, 99: 19, 74: 52, 31: 6 };
 const MAX_PLAYERS = 4;
 const QUICK_MAX = 2;
 
