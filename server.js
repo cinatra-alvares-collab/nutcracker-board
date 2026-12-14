@@ -12,7 +12,7 @@ const PORT = process.env.PORT || 10000;
 const PUBLIC = path.join(__dirname, "public");
 
 /* ---------------- board rules ---------------- */
-const JUMP = { 3: 24, 40: 59, 46: 65, 68: 89, 81: 62, 99: 19, 74: 52, 31: 6 };
+const JUMP = { 3: 24, 40: 59, 46: 65, 68: 89, 81: 62, 99: 19, 74: 53, 31: 6 };
 const MAX_PLAYERS = 4;
 const QUICK_MAX = 2;
 
@@ -41,10 +41,15 @@ function serve(req, res) {
       return res.end('<p style="font-family:Georgia;padding:2em">Page not found. <a href="/">Back to the game</a></p>');
     }
     const ext = path.extname(file).toLowerCase();
-    const immutable = /\.(png|jpg|svg|ico)$/.test(ext);
+    // pictures are kept for a week only when the link carries a version (?v=…); everything else is re-checked on each visit
+    const longCache = /\.(png|jpg|svg|ico)$/.test(ext) && url.searchParams.has("v");
+    const mod = new Date(Math.floor(st.mtimeMs / 1000) * 1000);
+    const since = Date.parse(req.headers["if-modified-since"] || "");
+    if (!longCache && since && since >= mod.getTime()) { res.writeHead(304, { "Cache-Control": "no-cache", "Last-Modified": mod.toUTCString() }); return res.end(); }
     res.writeHead(200, {
       "Content-Type": TYPES[ext] || "application/octet-stream",
-      "Cache-Control": immutable ? "public, max-age=604800" : "no-cache",
+      "Cache-Control": longCache ? "public, max-age=604800" : "no-cache",
+      "Last-Modified": mod.toUTCString(),
       "X-Content-Type-Options": "nosniff",
     });
     fs.createReadStream(file).pipe(res);
