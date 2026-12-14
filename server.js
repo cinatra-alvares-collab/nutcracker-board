@@ -61,6 +61,9 @@ function newCode() {
     if (!rooms.has(c)) return c;
   }
 }
+function cleanName(t) {
+  return String(t == null ? "" : t).replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 16);
+}
 function makeRoom(isPublic) {
   const room = {
     code: newCode(), public: isPublic, max: isPublic ? QUICK_MAX : MAX_PLAYERS,
@@ -80,25 +83,28 @@ function snapshot(room) {
     t: "sync", code: room.code, public: room.public, n: room.seats.length,
     pos: room.pos.slice(), turn: room.turn, over: room.over,
     vacant: room.seats.map((s, i) => (s.ws ? -1 : i)).filter(i => i >= 0),
+    names: room.seats.map(s => s.name || ""),
   };
 }
 function send(ws, msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 function broadcast(room, msg) { room.seats.forEach(s => send(s.ws, msg)); }
 
-function seat(room, ws, token) {
+function seat(room, ws, token, name) {
   // Reclaim a seat with a matching token (rejoining after a dropped connection)
   let i = token ? room.seats.findIndex(s => s.token === token) : -1;
   if (i < 0) i = room.seats.findIndex(s => !s.ws);           // an empty seat
   if (i < 0 && room.seats.length < room.max) {               // a brand-new seat
     i = room.seats.length;
-    room.seats.push({ token: null, ws: null });
+    room.seats.push({ token: null, ws: null, name: "" });
     room.pos.push(0);
   }
   if (i < 0) return -1;
   const s = room.seats[i];
   if (s.ws && s.ws !== ws) { try { s.ws.close(4000, "replaced"); } catch (e) {} }
-  if (!s.token || s.token !== token) s.token = crypto.randomBytes(12).toString("hex");
+  const nm = cleanName(name);
+  if (!s.token || s.token !== token) { s.token = crypto.randomBytes(12).toString("hex"); if (!nm) s.name = ""; }
   s.ws = ws;
+  if (nm) s.name = nm;
   ws.room = room; ws.slot = i;
   room.lastActive = Date.now();
   if (!connected(room, room.turn)) room.turn = i;
@@ -146,15 +152,15 @@ function restart(ws) {
   broadcast(room, snapshot(room));
   broadcast(room, { t: "note", text: "restart", slot: ws.slot });
 }
-function quick(ws) {
+function quick(ws, name) {
   // Pair with someone already waiting, otherwise open a public room and wait.
   for (const room of rooms.values()) {
     if (!room.public || room.over) continue;
     const live = room.seats.filter(s => s.ws).length;
-    if (live === 1 && room.seats.length < room.max && !room.started) return seat(room, ws, null);
+    if (live === 1 && room.seats.length < room.max && !room.started) return seat(room, ws, null, name);
   }
   const room = makeRoom(true);
-  return seat(room, ws, null);
+  return seat(room, ws, null, name);
 }
 
 /* ---------------- websocket ---------------- */
@@ -168,17 +174,22 @@ wss.on("connection", ws => {
     if (!m || typeof m.t !== "string") return;
     ws.isAlive = true;
     switch (m.t) {
-      case "create": unseat(ws); seat(makeRoom(false), ws, null); break;
+      case "create": unseat(ws); seat(makeRoom(false), ws, null, m.name); break;
       case "join": {
         const code = String(m.code || "").toUpperCase().slice(0, 4);
         const room = rooms.get(code);
         if (!room) return send(ws, { t: "nogame", code });
         if (ws.room === room) return;
         unseat(ws);
-        if (seat(room, ws, typeof m.token === "string" ? m.token : null) < 0) send(ws, { t: "full", code });
+        if (seat(room, ws, typeof m.token === "string" ? m.token : null, m.name) < 0) send(ws, { t: "full", code });
         break;
       }
-      case "quick": unseat(ws); quick(ws); break;
+      case "quick": unseat(ws); quick(ws, m.name); break;
+      case "name": {
+        const room = ws.room; if (!room) break;
+        const s = room.seats[ws.slot]; if (!s || s.ws !== ws) break;
+        s.name = cleanName(m.name); broadcast(room, snapshot(room)); break;
+      }
       case "roll": roll(ws); break;
       case "new": restart(ws); break;
       case "leave": unseat(ws); break;
