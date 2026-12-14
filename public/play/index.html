@@ -33,12 +33,25 @@ body{
   background-size:46px 46px, 38px 38px;
 }
 /* layout: board first, controls beside it on wide screens and below it on tall ones */
-.game{--pad:clamp(8px,1.6vw,20px); --panel:clamp(270px,30vw,380px); --gap:clamp(14px,1.8vw,26px);
+.game{--tb:112px; --pad:clamp(8px,1.6vw,20px); --panel:clamp(270px,30vw,380px); --gap:clamp(14px,1.8vw,26px);
   display:grid; grid-template-columns:minmax(0,1fr); gap:calc(var(--gap) + 6px); padding:var(--pad) var(--pad) calc(var(--pad) + 24px);
   max-width:1600px; margin:0 auto}
-.stage{display:flex; justify-content:center; min-width:0}
-.poster{display:block; height:auto; border-radius:10px; box-shadow:0 18px 50px rgba(0,0,0,.55);
-  width:min(100%, calc((100vh - 230px) * .992)); width:min(100%, calc((100dvh - 230px) * .992))}
+.stage{display:flex; flex-direction:column; align-items:center; gap:14px; min-width:0}
+.stage .turnbar{width:0; min-width:100%; box-sizing:border-box; background:var(--blush); border:3px solid var(--pink); border-radius:999px;
+  padding:8px 18px 8px 10px; box-shadow:0 0 0 4px var(--cream), 0 0 0 7px var(--gold), 0 10px 26px rgba(0,0,0,.35)}
+.stage .turnbar .turn-side{grid-template-columns:auto minmax(0,1fr); align-items:center; gap:14px}
+.stage .turnbar .status{min-height:0}
+@media (max-width:560px){ .stage .turnbar{border-radius:26px} .stage .turnbar .turn-side{grid-template-columns:minmax(0,1fr); gap:6px; justify-items:start} }
+.boardbox{position:relative; border-radius:10px; box-shadow:0 18px 50px rgba(0,0,0,.55);
+  width:min(100%, calc((100vh - 150px) * .992)); width:min(100%, calc((100dvh - 150px) * .992))}
+.boardview{width:100%; aspect-ratio:1254/1264; overflow:hidden; border-radius:10px; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none}
+.boardview::-webkit-scrollbar{display:none}
+.poster{display:block; width:100%; height:auto}
+.boardview.zoomed{overflow:auto; touch-action:pan-x pan-y}
+.boardview.zoomed .poster{width:var(--zoom,165%)}
+.zoombtn{position:absolute; right:8px; bottom:8px; z-index:3; padding:.4em .85em; font-size:.92rem; background:rgba(253,245,232,.94); color:var(--crimson);
+  border-color:var(--gold); box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.zoombtn:hover{background:#fff}
 .poster text{font-family:var(--serif)}
 
 .panel{
@@ -54,8 +67,9 @@ body{
 .turn-side{display:grid; gap:8px; justify-items:start}
 @media (orientation:landscape) and (min-width:600px){
   .game{grid-template-columns:auto var(--panel); align-items:start; justify-content:center; padding-bottom:var(--pad); gap:var(--gap)}
-  .poster{width:min(calc((100vh - 2 * var(--pad)) * .992), calc(100vw - var(--panel) - var(--gap) - 2 * var(--pad)));
-          width:min(calc((100dvh - 2 * var(--pad)) * .992), calc(100vw - var(--panel) - var(--gap) - 2 * var(--pad)))}
+  .boardbox{width:min(calc((100vh - 2 * var(--pad) - var(--tb)) * .992), calc(100vw - var(--panel) - var(--gap) - 2 * var(--pad)));
+          width:min(calc((100dvh - 2 * var(--pad) - var(--tb)) * .992), calc(100vw - var(--panel) - var(--gap) - 2 * var(--pad)))}
+  .stage .turnbar{align-self:stretch}
   .panel{width:auto; max-width:none; justify-self:stretch; position:sticky; top:var(--pad); overflow-y:auto; overscroll-behavior:contain;
          max-height:calc(100vh - 2 * var(--pad) - 18px); max-height:calc(100dvh - 2 * var(--pad) - 18px)}
   .players{grid-template-columns:minmax(0,1fr)}
@@ -112,7 +126,11 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 @keyframes bob{50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){ .die.roll{animation:none} #tokens .active .bob{animation:none} }
 @media (max-height:560px) and (orientation:landscape), (max-width:420px){
-  .die{--die:62px}
+  .game{--tb:86px}
+  .stage{gap:10px}
+  .stage .turnbar{padding:5px 12px 5px 6px}
+  .stage .turnbar .turn-side{gap:10px}
+  .die{--die:54px}
   .panel{gap:10px; padding:14px}
   .status{font-size:1.02rem; min-height:2.4em}
   .players li{padding:4px 10px; font-size:.98rem}
@@ -121,6 +139,37 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
   .top a{font-size:.92rem}
 }
 #rollBtn{white-space:nowrap}
+/* pictures bounce and sparkle when someone lands on them */
+.pop{transform-box:view-box; animation:pop 1.15s cubic-bezier(.3,1.5,.5,1) forwards}
+@keyframes pop{0%{transform:scale(1) rotate(0)}22%{transform:scale(1.17) rotate(-4deg)}48%{transform:scale(1.05) rotate(3deg)}72%{transform:scale(1.1) rotate(-1.5deg)}100%{transform:scale(1) rotate(0)}}
+.spark{transform-box:fill-box; transform-origin:center; opacity:0; animation:spark .95s ease-out forwards}
+@keyframes spark{0%{opacity:0; transform:scale(.2) rotate(0)}35%{opacity:1; transform:scale(1.15) rotate(50deg)}100%{opacity:0; transform:scale(.35) rotate(140deg)}}
+/* the winner dances on the crown */
+#tokens .winner .bob{transform-box:fill-box; transform-origin:50% 100%; animation:dance .8s ease-in-out infinite}
+@keyframes dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-14px) rotate(-7deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-14px) rotate(7deg)}}
+.toast{position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top,0px)); transform:translateX(-50%); z-index:45; max-width:calc(100vw - 32px);
+  display:flex; align-items:center; gap:10px; background:var(--cream); color:var(--ink); border:3px solid var(--gold); border-radius:999px; padding:8px 18px 8px 10px;
+  font-size:1.1rem; box-shadow:0 12px 30px rgba(0,0,0,.4); animation:toastin .5s cubic-bezier(.2,1.5,.4,1)}
+.toast img{height:40px; width:auto}
+.toast b{font-family:var(--serif)}
+.toast[hidden]{display:none}
+@keyframes toastin{0%{transform:translate(-50%,-30px) scale(.8); opacity:0}100%{transform:translate(-50%,0); opacity:1}}
+#confetti{position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:40}
+.winwrap{position:fixed; inset:0; z-index:39; display:grid; place-items:center; padding:16px; background:radial-gradient(circle at 50% 45%, rgba(246,214,122,.28), rgba(10,30,18,.55) 70%)}
+.winwrap[hidden]{display:none}
+.wincard{position:relative; text-align:center; width:min(420px,100%); background:var(--blush); border:3px solid var(--pink); border-radius:28px; padding:26px 24px 22px;
+  box-shadow:0 0 0 6px var(--cream), 0 0 0 10px var(--gold), 0 30px 80px rgba(0,0,0,.55); animation:cardin .7s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes cardin{0%{transform:scale(.3) rotate(-8deg); opacity:0}100%{transform:none; opacity:1}}
+.wincard .rays{position:absolute; left:50%; top:118px; width:300px; height:300px; margin:-150px 0 0 -150px; border-radius:50%; pointer-events:none;
+  background:repeating-conic-gradient(rgba(246,214,122,.55) 0 9deg, transparent 9deg 22deg); -webkit-mask:radial-gradient(circle, #000 30%, transparent 70%); mask:radial-gradient(circle, #000 30%, transparent 70%); animation:spin 9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.wincard img{position:relative; height:170px; width:auto; max-width:70%; object-fit:contain; filter:drop-shadow(0 8px 10px rgba(60,10,10,.35)); animation:hop .9s ease-in-out infinite}
+@keyframes hop{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-14px) rotate(3deg)}}
+.wincard .crown{position:relative; font-size:2.2rem; line-height:1; margin-bottom:-6px}
+.wincard h2{position:relative; margin:8px 0 4px; font-family:var(--serif); font-weight:900; font-size:clamp(1.9rem,6vw,2.5rem); color:var(--cherry); line-height:1.05}
+.wincard p{position:relative; margin:0 0 16px; color:#6a3a30; font-size:1.1rem}
+.wincard .row{justify-content:center}
+@media (prefers-reduced-motion:reduce){ .pop,.spark,.wincard,.wincard img,.wincard .rays,#tokens .winner .bob{animation:none} }
 .sound{display:grid; gap:6px}
 .sound-seg{display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:stretch}
 .sound-seg button{width:100%; white-space:normal; line-height:1.15; padding:.45em .5em; font-size:clamp(.82rem, 1.05vw, .98rem)}
@@ -151,6 +200,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
 <body>
 <main class="game">
   <div class="stage">
+  <div class="boardbox" id="boardbox"><div class="boardview" id="boardview">
   <svg class="poster" id="poster" viewBox="0 0 1254 1264" role="img" aria-label="Nutcracker ladders and mouse tails board">
     <defs>
       <linearGradient id="goldg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde79a"/><stop offset=".5" stop-color="#e0ad45"/><stop offset="1" stop-color="#a66e12"/></linearGradient>
@@ -165,16 +215,17 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
     <g id="marks"></g>
     <g id="tokens"></g>
   </svg>
-  </div>
-  <section class="panel" aria-label="Game controls">
-    <nav class="top"><a href="/">← Ladders &amp; Mouse Tails</a></nav>
-    <div class="turnbar">
+  </div><button class="zoombtn" id="zoomBtn" type="button" aria-pressed="false" hidden>🔍 Zoom in</button></div>
+    <div class="turnbar" id="turnbar">
       <div class="die" id="die" aria-label="Die showing 1" role="img"></div>
       <div class="turn-side">
         <button id="rollBtn">Roll the die</button>
         <p class="status" id="status" aria-live="polite"></p>
       </div>
     </div>
+  </div>
+  <section class="panel" aria-label="Game controls">
+    <nav class="top"><a href="/">← Ladders &amp; Mouse Tails</a></nav>
     <ul class="players" id="players"></ul>
     <button class="linkbtn" id="namesBtn" type="button">Change names</button>
       <div class="online" id="online">
@@ -212,6 +263,18 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
       </div>
   </section>
 </main>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="winwrap" id="winWrap" hidden>
+  <div class="wincard" role="dialog" aria-labelledby="winTitle">
+    <div class="rays"></div>
+    <div class="crown" aria-hidden="true">👑</div>
+    <img id="winImg" src="" alt="">
+    <h2 id="winTitle"></h2>
+    <p id="winSub"></p>
+    <div class="row"><button id="againBtn">Play again</button><button class="ghost" id="winClose">See the board</button></div>
+  </div>
+</div>
 <dialog class="names" id="namesDlg" aria-labelledby="namesTitle">
   <form method="dialog" id="namesForm">
     <h2 id="namesTitle">Who’s playing?</h2>
@@ -241,13 +304,25 @@ const LADDERS=[
   {from:68, to:89, foot:[884,470],  top:[974,314]}
 ];
 const TAILS=[
-  {from:82, to:39, head:[262,352], tip:[322,806],
-   path:[[244,328],[269,368],[279,403],[264,428],[239,458],[229,498],[229,538],[244,578],[279,618],[304,658],[299,703],[279,738],[269,778],[279,813],[314,818]]},
+  {from:81, to:62, head:[150,300], tip:[266,488],
+   path:[[150,300],[200,318],[240,336],[262,356],[280,385],[286,410],[272,436],[256,450],[246,464],[243,480],[252,493],[265,492],[270,483]]},
+  {from:99, to:19, head:[286,212], tip:[309,996],
+   path:[[286,212],[304,222],[326,240],[350,262],[372,290],[392,322],[414,352],[424,386],[414,418],[384,436],[356,456],[340,484],[334,522],[334,566],[334,606],[324,640],[306,668],[294,702],[292,742],[298,782],[314,818],[330,852],[337,890],[328,926],[306,952],[290,976],[292,1000],[306,1010],[320,1001],[320,986],[309,979],[301,989]]},
   {from:74, to:52, head:[764,418], tip:[940,612],
    path:[[770,400],[745,425],[738,460],[755,490],[795,500],[830,510],[845,540],[855,570],[880,580],[920,595],[940,615]]},
   {from:31, to:6,  head:[1032,858], tip:[662,1054],
    path:[[1050,850],[1010,845],[970,860],[950,890],[940,930],[930,965],[900,995],[850,1010],[790,1022],[730,1015],[680,1010],[655,1025],[650,1050],[665,1060]]}
 ];
+const ICONS={};
+[[[100],[122,131,96,96]],[[99],[226,131,88,95]],[[98],[336,150,74,78]],[[96],[536,158,84,60]],[[94],[746,154,66,62]],
+ [[92],[932,144,100,86]],[[90],[1050,254,66,62]],[[84],[426,248,98,82]],[[86],[632,252,96,78]],[[87,74],[736,252,186,182]],
+ [[81,82],[124,258,156,76]],[[78],[332,362,84,56]],[[77],[426,356,76,64]],[[63,64,57,58],[344,416,206,220]],
+ [[69,52],[930,404,128,236]],[[67],[732,478,86,52]],[[54],[736,550,82,84]],[[43,38],[330,656,96,134]],
+ [[45,36],[530,650,98,176]],[[47,34,33],[730,660,196,166]],[[32],[934,762,76,56]],[[31],[998,748,104,124]],
+ [[28],[844,862,78,78]],[[25],[526,848,92,94]],[[29],[932,846,114,86]],[[21,22],[180,856,144,86]],[[39],[224,798,60,50]],
+ [[14,13],[730,926,146,116]],[[12],[940,977,84,58]],[[9],[952,1066,68,72]],[[7],[730,1044,100,100]],
+ [[20,1],[120,996,100,148]],[[2],[222,1044,70,98]],[[19],[222,981,60,60]],[[4,5,6],[466,1046,206,98]]
+].forEach(([sqs,b])=>sqs.forEach(n=>ICONS[n]=b));
 const JUMP={}, ROUTE={};
 LADDERS.forEach(l=>{ JUMP[l.from]=l.to; ROUTE[l.from]=[center(l.from),l.foot,l.top,center(l.to)]; });
 TAILS.forEach(t=>{ JUMP[t.from]=t.to; ROUTE[t.from]=[center(t.from),...t.path,center(t.to)]; });
@@ -377,7 +452,15 @@ const Snd=(()=>{
       g.gain.setValueAtTime(0,t+.2); g.gain.linearRampToValueAtTime(.3,t+.26); g.gain.exponentialRampToValueAtTime(.0005,t+1.45);
       o.connect(lp); lp.connect(g); o.start(t+.2); o.stop(t+1.5); out(g,sfx,.4); },
     bump(){ if(!ok()) return; const t=ctx.currentTime; pluck(t,hz("D3"),1,sfx); pluck(t+.16,hz("C#3"),1,sfx); },
+    ding(){ if(!ok()) return; const t=ctx.currentTime;
+      [["E6",0],["B6",.14],["E7",.3]].forEach(([n,s])=>bell(t+s,hz(n),1.3,.9,sfx));
+      for(let k=0;k<6;k++) noise(t+k*.07,.08,.16,sfx,6000,12000); },
+    sparkle(){ if(!ok()) return; const t=ctx.currentTime; ["E7","G7","B7","E8"].forEach((n,i)=>bell(t+i*.055,hz(n),.7,.32,sfx)); },
     win(){ if(!ok()) return; const t=ctx.currentTime;
+      for(let k=0;k<14;k++) pluck(t+1.9+k*.055,hz("G2"),.55+k*.03,sfx);                     // timpani roll
+      noise(t+2.65,1.6,.5,sfx,3000,12000);                                                   // cymbal crash
+      [["G4",2.66],["B4",2.66],["D5",2.66],["G5",2.66]].forEach(([n,s])=>brass(t+s,hz(n),1.6,.9,sfx));
+      [["D5",3.0],["G5",3.12],["B5",3.24],["D6",3.36],["G6",3.5]].forEach(([n,s])=>bell(t+s,hz(n),1.6,.8,sfx));
       [["G4",0,.18],["G4",.2,.08],["G4",.27,.08],["G4",.34,.08],["B4",.42,.18],["D5",.62,.18],["G5",.84,1.2]].forEach(([n,s,d])=>brass(t+s,hz(n),d,1,sfx));
       ["B4","D5"].forEach(n=>brass(t+.84,hz(n),1.2,.7,sfx));
       ["G6","B6","D7","G7","D7","B6","G6"].forEach((n,i)=>bell(t+.9+i*.09,hz(n),1.2,.7,sfx)); }
@@ -420,6 +503,7 @@ function setPos(p,x,y,lift=0){
   if(Math.abs(x-p.x)>.5) p.dir=x>p.x?1:-1;
   p.x=x; p.y=y; const o=OFF[p.i];
   p.el.setAttribute("transform",`translate(${(x+o[0]).toFixed(1)} ${(y+36+o[1]).toFixed(1)})`);
+  if(zoomed && busy) lookAt(x,y,false);
   p.lift.setAttribute("transform",`translate(0 ${(-lift).toFixed(1)})`);
   const sx=p.face===0?1:(p.dir*p.face>0?1:-1); p.flip.setAttribute("transform",`scale(${sx} 1)`);
 }
@@ -466,6 +550,7 @@ const netEl=document.getElementById("net");
 const setNet=h=>netEl.innerHTML=h;
 
 function build(n,pos=[],t=0,ov=false){
+  if(!ov) winWrap.hidden=true;
   tokensG.innerHTML=""; over=ov; turn=t; busy=false;
   players=COLORS.slice(0,n).map((c,i)=>{
     const g=el("g",{visibility:"hidden"},figure(c)); tokensG.appendChild(g);
@@ -513,6 +598,102 @@ function prompt0(){
 }
 function newGame(){ build(mode==="local"?count:players.length); prompt0(); }
 
+/* ---------- zoom on small screens ---------- */
+const view=document.getElementById("boardview"), zoomBtn=document.getElementById("zoomBtn");
+let zoomed=false, zoomChoice=null;
+const smallBoard=()=>view.clientWidth<560;
+function setZoom(on,user){
+  if(user) zoomChoice=on;
+  zoomed=on; view.classList.toggle("zoomed",on);
+  zoomBtn.textContent= on ? "Whole board" : "🔍 Zoom in"; zoomBtn.setAttribute("aria-pressed",on);
+  if(on){ const p=players[turn]; requestAnimationFrame(()=>lookAt(p&&p.pos?p.x:center(1)[0], p&&p.pos?p.y:center(1)[1], false)); }
+}
+function updateZoomAvail(){
+  const small=smallBoard(); zoomBtn.hidden=!small && !zoomed;
+  if(!small && zoomed && zoomChoice!==true) setZoom(false);
+}
+function lookAt(x,y,smooth){
+  if(!zoomed) return;
+  const sw=view.scrollWidth, sh=view.scrollHeight;
+  const L=Math.max(0,Math.min(sw-view.clientWidth, x/1254*sw-view.clientWidth/2));
+  const T=Math.max(0,Math.min(sh-view.clientHeight, y/1264*sh-view.clientHeight*0.55));
+  if(smooth) view.scrollTo({left:L,top:T,behavior:"smooth"}); else { view.scrollLeft=L; view.scrollTop=T; }
+}
+function autoZoom(){ if(!zoomed && zoomChoice===null && smallBoard()) setZoom(true,false); }
+zoomBtn.addEventListener("click",()=>setZoom(!zoomed,true));
+addEventListener("resize",updateZoomAvail);
+requestAnimationFrame(updateZoomAvail);
+
+/* ---------- landing sparkle ---------- */
+let popId=0;
+const STAR="M0,-10 L2.4,-2.4 L10,0 L2.4,2.4 L0,10 L-2.4,2.4 L-10,0 L-2.4,-2.4Z";
+function popIcon(n){
+  const b=ICONS[n]; if(!b) return;
+  Snd.sparkle(); if(reduce) return;
+  const [x,y,w,h]=b, cx=x+w/2, cy=y+h/2, id="pm"+(++popId);
+  const g=el("g",{"class":"popwrap","pointer-events":"none"});
+  let html=`<defs><radialGradient id="${id}g"><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+    <mask id="${id}" maskUnits="userSpaceOnUse" x="${x-w}" y="${y-h}" width="${w*3}" height="${h*3}"><ellipse cx="${cx}" cy="${cy}" rx="${w*.66}" ry="${h*.66}" fill="url(#${id}g)"/></mask></defs>
+    <g mask="url(#${id})"><g class="pop" style="transform-origin:${cx}px ${cy}px"><image href="/board.jpg" x="0" y="0" width="1254" height="1264"/></g></g>`;
+  for(let i=0;i<10;i++){
+    const a=Math.random()*Math.PI*2, r=.42+Math.random()*.3, sx=cx+Math.cos(a)*w*r, sy=cy+Math.sin(a)*h*r, k=.7+Math.random()*1.1;
+    html+=`<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(${k.toFixed(2)})"><path class="spark" style="animation-delay:${i*55}ms" d="${STAR}" fill="${i%3?"#ffd76a":"#fff6d8"}" stroke="#fff" stroke-width="1"/></g>`;
+  }
+  g.innerHTML=html; document.getElementById("poster").insertBefore(g,tokensG);
+  setTimeout(()=>g.remove(),1500);
+}
+
+/* ---------- someone joined ---------- */
+let toastTimer=null, titleTimer=null; const baseTitle=document.title;
+function announceJoin(p){
+  Snd.ding();
+  try{ navigator.vibrate && navigator.vibrate([120,80,120]); }catch(e){}
+  const t=document.getElementById("toast");
+  t.innerHTML=`<img src="${p.src}" alt=""><span>🔔 <b>${esc(label(p))}</b> joined${p.player?` as the ${p.name}`:""}!</span>`;
+  t.hidden=false; t.style.animation="none"; void t.offsetWidth; t.style.animation="";
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,4500);
+  if(document.hidden){
+    clearInterval(titleTimer); let k=0; const msg=`🔔 ${label(p)} joined!`;
+    titleTimer=setInterval(()=>{ document.title=(k++%2)?baseTitle:msg; },1000);
+  }
+}
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden){ clearInterval(titleTimer); document.title=baseTitle; } });
+
+/* ---------- winning ---------- */
+const winWrap=document.getElementById("winWrap");
+function confetti(){
+  if(reduce) return;
+  const cv=document.getElementById("confetti"), dpr=Math.min(2,devicePixelRatio||1), W=innerWidth, H=innerHeight;
+  cv.width=W*dpr; cv.height=H*dpr; const g=cv.getContext("2d"); g.scale(dpr,dpr);
+  const cols=["#d42a3a","#f48ea0","#f6d67a","#d9a441","#2f7d3f","#ffffff","#2a5bb8"];
+  const P=[]; for(let i=0;i<190;i++){ const fromLeft=i%2===0;
+    P.push({x:fromLeft?-10:W+10, y:H*.55+Math.random()*H*.2, vx:(fromLeft?1:-1)*(4+Math.random()*9), vy:-(9+Math.random()*10),
+            r:Math.random()*Math.PI, vr:(Math.random()-.5)*.3, w:6+Math.random()*7, h:9+Math.random()*9, c:cols[i%cols.length], star:Math.random()<.18}); }
+  const t0=performance.now();
+  (function f(t){
+    const el_=(t-t0)/1000; g.clearRect(0,0,W,H);
+    for(const p of P){ p.vy+=.32; p.vx*=.992; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr;
+      g.save(); g.translate(p.x,p.y); g.rotate(p.r); g.globalAlpha=Math.max(0,Math.min(1,(5.2-el_)/1.2)); g.fillStyle=p.c;
+      if(p.star){ g.beginPath(); for(let k=0;k<8;k++){ const rr=k%2?3:9, a=k*Math.PI/4; g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr);} g.closePath(); g.fill(); }
+      else { g.fillRect(-p.w/2,-p.h/2*Math.abs(Math.cos(p.r*2)),p.w,p.h*Math.abs(Math.cos(p.r*2))+1); }
+      g.restore(); }
+    if(el_<5.4) requestAnimationFrame(f); else g.clearRect(0,0,W,H);
+  })(t0);
+}
+function celebrate(p){
+  p.el.classList.add("winner");
+  confetti(); popIcon(100);
+  document.getElementById("winImg").src=p.src;
+  const mine= mode==="online" && p.i===mySlot;
+  document.getElementById("winTitle").textContent= mine ? `You win${p.player?", "+p.player:""}!` : `${label(p)} wins!`;
+  document.getElementById("winSub").textContent= p.player ? `${p.player} danced the ${p.name} all the way to the crown.` : `The ${p.name} danced all the way to the crown.`;
+  winWrap.hidden=false;
+  setTimeout(()=>{ try{ document.getElementById("againBtn").focus({preventScroll:true}); }catch(e){} },700);
+}
+document.getElementById("winClose").addEventListener("click",()=>{ winWrap.hidden=true; });
+document.getElementById("againBtn").addEventListener("click",()=>{ winWrap.hidden=true; document.getElementById("newBtn").click(); });
+winWrap.addEventListener("click",e=>{ if(e.target===winWrap) winWrap.hidden=true; });
+
 /* ---------- moves (the same on every device) ---------- */
 function computeMove(slot){
   const p=players[slot], v=1+Math.floor(Math.random()*6), from=p.pos, target=from+v;
@@ -523,6 +704,7 @@ function computeMove(slot){
   return {t:"move",slot,v,from,to,dest,kind,win,again,next:(win||again)?slot:nextSlot(slot)};
 }
 async function applyMove(m){
+  autoZoom();
   busy=true; refresh();
   const p=players[m.slot]; if(!p){ busy=false; return; }
   tokensG.appendChild(p.el);
@@ -536,6 +718,7 @@ async function applyMove(m){
   } else {
     if(p.pos===0){ const [x,y]=center(1); p.x=x-80; p.y=y; setPos(p,x-80,y); p.el.setAttribute("visibility","visible"); }
     for(let s=m.from+1;s<=m.to;s++){ p.pos=s; const [x,y]=center(s); Snd.step(); await tween(p,x,y,170); await sleep(30); }
+    popIcon(m.to);
     let msg=`${who(p)} rolled ${m.v} and moved to ${m.to}.`;
     if(m.kind==="ladder"||m.kind==="tail"){
       await sleep(220);
@@ -545,12 +728,14 @@ async function applyMove(m){
                             :`${who(p)} rolled ${m.v}, landed on ${m.to} and slid down the mouse’s tail to ${m.dest}.`;
     }
     p.pos=m.dest; const [cx,cy]=center(m.dest); setPos(p,cx,cy);
-    if(m.win){ Snd.win(); over=true; busy=false; renderPlayers(); refresh();
+    if(m.dest!==m.to) popIcon(m.dest);
+    if(m.win){ Snd.win(); over=true; busy=false; renderPlayers(); refresh(); celebrate(p);
       say(`${who(p)} reached the crown on 100 and wins! Press New game to play again.`); return; }
     say(msg);
   }
   await sleep(300);
   turn=m.next; busy=false; renderPlayers(); refresh();
+  { const n=players[turn]; if(n && n.pos) setTimeout(()=>lookAt(n.x,n.y,true),350); }
   const n=players[turn];
   if(m.again){ Snd.ladder(); statusEl.innerHTML+= (mode==="online" && turn!==mySlot) ? ` <strong>A six! ${esc(label(n))} rolls again.</strong>` : ` <strong>A six! Roll again.</strong>`; return; }
   statusEl.innerHTML+= (mode==="online" && turn===mySlot) ? ` <strong>Your turn!</strong>` : ` <span style="opacity:.75">Next: ${who(n)}.</span>`;
@@ -606,7 +791,7 @@ function handle(m){
     case "move": enqueue(async()=>{ pendingRoll=false; await applyMove(m); refresh(); }); break;
     case "note": enqueue(async()=>{
       const p=players[m.slot]; if(!p || m.slot===mySlot && m.text==="join") return;
-      if(m.text==="join") setNet(`${who(p)} joined. ${liveCount()} of ${isPublic?2:4} players here.`);
+      if(m.text==="join"){ setNet(`${who(p)} joined. ${liveCount()} of ${isPublic?2:4} players here.`); announceJoin(p); }
       if(m.text==="left") setNet(`${who(p)} stepped away. They can rejoin with code <strong>${code}</strong>.`);
       if(m.text==="restart") setNet(`New game started.`);
     }); break;
