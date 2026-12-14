@@ -1,0 +1,215 @@
+// Ladders & Mouse Tails: static site + game rooms over WebSocket.
+// The server keeps the official game state and rolls the die, so a
+// player closing their tab never ends the game for everyone else.
+"use strict";
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const { WebSocketServer } = require("ws");
+
+const PORT = process.env.PORT || 10000;
+const PUBLIC = path.join(__dirname, "public");
+
+/* ---------------- board rules ---------------- */
+const JUMP = { 3: 24, 40: 59, 46: 65, 68: 89, 82: 39, 74: 52, 31: 6 };
+const MAX_PLAYERS = 4;
+const QUICK_MAX = 2;
+
+/* ---------------- static files ---------------- */
+const TYPES = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8", ".png": "image/png", ".jpg": "image/jpeg",
+  ".svg": "image/svg+xml", ".ico": "image/x-icon", ".json": "application/json",
+  ".webmanifest": "application/manifest+json", ".txt": "text/plain; charset=utf-8",
+};
+function serve(req, res) {
+  const url = new URL(req.url, "http://x");
+  let p = decodeURIComponent(url.pathname);
+  if (p === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain" }); return res.end("ok"); }
+  if (p === "/api/stats") {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify(stats()));
+  }
+  if (p === "/play") p = "/play/";
+  if (p.endsWith("/")) p += "index.html";
+  const file = path.normalize(path.join(PUBLIC, p));
+  if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) {
+      res.writeHead(404, { "Content-Type": "text/html; charset=utf-8" });
+      return res.end('<p style="font-family:Georgia;padding:2em">Page not found. <a href="/">Back to the game</a></p>');
+    }
+    const ext = path.extname(file).toLowerCase();
+    const immutable = /\.(png|jpg|svg|ico)$/.test(ext);
+    res.writeHead(200, {
+      "Content-Type": TYPES[ext] || "application/octet-stream",
+      "Cache-Control": immutable ? "public, max-age=604800" : "no-cache",
+      "X-Content-Type-Options": "nosniff",
+    });
+    fs.createReadStream(file).pipe(res);
+  });
+}
+
+/* ---------------- rooms ---------------- */
+const rooms = new Map();
+const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function newCode() {
+  for (;;) {
+    let c = "";
+    for (let i = 0; i < 4; i++) c += ALPHA[crypto.randomInt(ALPHA.length)];
+    if (!rooms.has(c)) return c;
+  }
+}
+function makeRoom(isPublic) {
+  const room = {
+    code: newCode(), public: isPublic, max: isPublic ? QUICK_MAX : MAX_PLAYERS,
+    seats: [], pos: [], turn: 0, over: false, started: false, lastActive: Date.now(),
+  };
+  rooms.set(room.code, room);
+  return room;
+}
+const connected = (room, i) => !!(room.seats[i] && room.seats[i].ws);
+function nextSlot(room, s) {
+  const n = room.seats.length;
+  for (let k = 1; k <= n; k++) { const j = (s + k) % n; if (connected(room, j)) return j; }
+  return s;
+}
+function snapshot(room) {
+  return {
+    t: "sync", code: room.code, public: room.public, n: room.seats.length,
+    pos: room.pos.slice(), turn: room.turn, over: room.over,
+    vacant: room.seats.map((s, i) => (s.ws ? -1 : i)).filter(i => i >= 0),
+  };
+}
+function send(ws, msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+function broadcast(room, msg) { room.seats.forEach(s => send(s.ws, msg)); }
+
+function seat(room, ws, token) {
+  // Reclaim a seat with a matching token (rejoining after a dropped connection)
+  let i = token ? room.seats.findIndex(s => s.token === token) : -1;
+  if (i < 0) i = room.seats.findIndex(s => !s.ws);           // an empty seat
+  if (i < 0 && room.seats.length < room.max) {               // a brand-new seat
+    i = room.seats.length;
+    room.seats.push({ token: null, ws: null });
+    room.pos.push(0);
+  }
+  if (i < 0) return -1;
+  const s = room.seats[i];
+  if (s.ws && s.ws !== ws) { try { s.ws.close(4000, "replaced"); } catch (e) {} }
+  if (!s.token || s.token !== token) s.token = crypto.randomBytes(12).toString("hex");
+  s.ws = ws;
+  ws.room = room; ws.slot = i;
+  room.lastActive = Date.now();
+  if (!connected(room, room.turn)) room.turn = i;
+  send(ws, { t: "welcome", code: room.code, slot: i, token: s.token, public: room.public });
+  broadcast(room, snapshot(room));
+  broadcast(room, { t: "note", text: "join", slot: i });
+  return i;
+}
+function unseat(ws) {
+  const room = ws.room; if (!room) return;
+  const s = room.seats[ws.slot];
+  if (s && s.ws === ws) {
+    s.ws = null;
+    if (room.turn === ws.slot && !room.over) room.turn = nextSlot(room, room.turn);
+    room.lastActive = Date.now();
+    broadcast(room, snapshot(room));
+    broadcast(room, { t: "note", text: "left", slot: ws.slot });
+  }
+  ws.room = null;
+}
+function roll(ws) {
+  const room = ws.room; if (!room) return;
+  const slot = ws.slot;
+  if (room.over || room.turn !== slot) return;
+  const now = Date.now();
+  if (room.busyUntil && now < room.busyUntil) return;       // ignore double taps
+  if (room.public && !room.started && room.seats.filter(s => s.ws).length < 2) return; // wait for an opponent
+  const v = 1 + crypto.randomInt(6), from = room.pos[slot], target = from + v;
+  let to = target, dest = target, kind = "walk";
+  if (target > 100) { to = from; dest = from; kind = "bump"; }
+  else if (JUMP[target]) { dest = JUMP[target]; kind = dest > target ? "ladder" : "tail"; }
+  const win = dest === 100;
+  room.pos[slot] = dest; room.started = true;
+  if (win) room.over = true;
+  room.turn = win ? slot : nextSlot(room, slot);
+  room.busyUntil = now + 400;
+  room.lastActive = now;
+  broadcast(room, { t: "move", slot, v, from, to, dest, kind, win, next: room.turn });
+}
+function restart(ws) {
+  const room = ws.room; if (!room) return;
+  if (!room.over && ws.slot !== 0) return;                    // only the creator can restart mid-game
+  room.pos = room.pos.map(() => 0); room.over = false; room.started = false; room.busyUntil = 0;
+  room.turn = connected(room, 0) ? 0 : nextSlot(room, 0);
+  broadcast(room, snapshot(room));
+  broadcast(room, { t: "note", text: "restart", slot: ws.slot });
+}
+function quick(ws) {
+  // Pair with someone already waiting, otherwise open a public room and wait.
+  for (const room of rooms.values()) {
+    if (!room.public || room.over) continue;
+    const live = room.seats.filter(s => s.ws).length;
+    if (live === 1 && room.seats.length < room.max && !room.started) return seat(room, ws, null);
+  }
+  const room = makeRoom(true);
+  return seat(room, ws, null);
+}
+
+/* ---------------- websocket ---------------- */
+const server = http.createServer(serve);
+const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 4096 });
+wss.on("connection", ws => {
+  ws.isAlive = true;
+  ws.on("pong", () => { ws.isAlive = true; });
+  ws.on("message", raw => {
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!m || typeof m.t !== "string") return;
+    ws.isAlive = true;
+    switch (m.t) {
+      case "create": unseat(ws); seat(makeRoom(false), ws, null); break;
+      case "join": {
+        const code = String(m.code || "").toUpperCase().slice(0, 4);
+        const room = rooms.get(code);
+        if (!room) return send(ws, { t: "nogame", code });
+        if (ws.room === room) return;
+        unseat(ws);
+        if (seat(room, ws, typeof m.token === "string" ? m.token : null) < 0) send(ws, { t: "full", code });
+        break;
+      }
+      case "quick": unseat(ws); quick(ws); break;
+      case "roll": roll(ws); break;
+      case "new": restart(ws); break;
+      case "leave": unseat(ws); break;
+      case "ping": send(ws, { t: "pong" }); break;
+    }
+  });
+  ws.on("close", () => unseat(ws));
+  ws.on("error", () => unseat(ws));
+});
+
+// keep connections alive through proxies and drop dead ones
+setInterval(() => {
+  wss.clients.forEach(ws => {
+    if (!ws.isAlive) { try { ws.terminate(); } catch (e) {} return; }
+    ws.isAlive = false; try { ws.ping(); } catch (e) {}
+  });
+}, 25000);
+// clear out rooms nobody has been in for a while
+setInterval(() => {
+  const now = Date.now();
+  for (const [code, room] of rooms) {
+    const empty = room.seats.every(s => !s.ws);
+    const idle = now - room.lastActive;
+    if ((empty && idle > (room.public ? 60e3 : 30 * 60e3)) || idle > 6 * 3600e3) rooms.delete(code);
+  }
+}, 60e3);
+
+function stats() {
+  let players = 0;
+  for (const r of rooms.values()) players += r.seats.filter(s => s.ws).length;
+  return { games: rooms.size, players };
+}
+
+server.listen(PORT, () => console.log(`Ladders & Mouse Tails on port ${PORT}`));
