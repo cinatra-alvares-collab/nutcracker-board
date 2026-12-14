@@ -222,7 +222,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
       <radialGradient id="o3" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0f5"/><stop offset=".3" stop-color="#f27aa0"/><stop offset="1" stop-color="#8a2148"/></radialGradient>
       <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".45"/></filter>
     </defs>
-    <image href="/board.jpg?v=53" x="0" y="0" width="1254" height="1264"/>
+    <image href="/board.jpg?v=62" x="0" y="0" width="1254" height="1264"/>
     <g id="nums"></g>
     <g id="marks"></g>
     <g id="tokens"></g>
@@ -316,8 +316,8 @@ const LADDERS=[
   {from:68, to:89, foot:[884,470],  top:[974,314]}
 ];
 const TAILS=[
-  {from:81, to:62, head:[150,300], tip:[266,488],
-   path:[[150,300],[200,318],[240,336],[262,356],[280,385],[286,410],[272,436],[256,450],[246,464],[243,480],[252,493],[265,492],[270,483]]},
+  {from:81, to:62, head:[150,300], tip:[270,481],
+   path:[[150,300],[200,318],[240,336],[262,356],[279,378],[289,396],[292,408],[291,421],[285,434],[275,446],[263,456],[253,467],[249,479],[253,490],[263,495],[273,490],[276,479],[269,471]]},
   {from:99, to:19, head:[286,212], tip:[309,996],
    path:[[286,212],[304,222],[326,240],[350,262],[372,290],[392,322],[414,352],[424,386],[414,418],[384,436],[356,456],[340,484],[334,522],[334,566],[334,606],[324,640],[306,668],[294,702],[292,742],[298,782],[314,818],[330,852],[337,890],[328,926],[306,952],[290,976],[292,1000],[306,1010],[320,1001],[320,986],[309,979],[301,989]]},
   {from:74, to:53, head:[764,418], tip:[914,618],
@@ -666,7 +666,7 @@ function popIcon(n){
   const g=el("g",{"class":"popwrap","pointer-events":"none"});
   let html=`<defs><radialGradient id="${id}g"><stop offset=".6" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
     <mask id="${id}" maskUnits="userSpaceOnUse" x="${x-w}" y="${y-h}" width="${w*3}" height="${h*3}"><ellipse cx="${cx}" cy="${cy}" rx="${w*.66}" ry="${h*.66}" fill="url(#${id}g)"/></mask></defs>
-    <g mask="url(#${id})"><g class="pop" style="transform-origin:${cx}px ${cy}px"><image href="/board.jpg?v=53" x="0" y="0" width="1254" height="1264"/></g></g>`;
+    <g mask="url(#${id})"><g class="pop" style="transform-origin:${cx}px ${cy}px"><image href="/board.jpg?v=62" x="0" y="0" width="1254" height="1264"/></g></g>`;
   for(let i=0;i<10;i++){
     const a=Math.random()*Math.PI*2, r=.42+Math.random()*.3, sx=cx+Math.cos(a)*w*r, sy=cy+Math.sin(a)*h*r, k=.7+Math.random()*1.1;
     html+=`<g transform="translate(${sx.toFixed(1)} ${sy.toFixed(1)}) scale(${k.toFixed(2)})"><path class="spark" style="animation-delay:${i*55}ms" d="${STAR}" fill="${i%3?"#ffd76a":"#fff6d8"}" stroke="#fff" stroke-width="1"/></g>`;
