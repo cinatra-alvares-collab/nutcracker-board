@@ -121,6 +121,10 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
   .top a{font-size:.92rem}
 }
 #rollBtn{white-space:nowrap}
+.sound{display:grid; gap:6px}
+.sound-seg{display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:stretch}
+.sound-seg button{width:100%; white-space:normal; line-height:1.15; padding:.45em .5em; font-size:clamp(.82rem, 1.05vw, .98rem)}
+@media (max-height:560px) and (orientation:landscape){ .sound-seg button{font-size:.8rem; padding:.4em .35em} }
 .players li{min-width:0}
 .who{display:grid; line-height:1.15; min-width:0}
 .who b{font-family:var(--serif); font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -199,9 +203,9 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
         </div>
         <button class="ghost" id="newBtn">New game</button>
       </div>
-      <div class="row">
+      <div class="sound">
         <span class="label">Sound</span>
-        <div class="seg">
+        <div class="seg sound-seg">
           <button class="snd" id="musicBtn" aria-pressed="false">♪ Play the March</button>
           <button class="snd" id="sfxBtn" aria-pressed="true">Sound effects on</button>
         </div>
