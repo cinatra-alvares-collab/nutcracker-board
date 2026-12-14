@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Nutcracker: Ladders &amp; Mouse Tails</title>
+<meta name="description" content="A Nutcracker board game of ladders and mouse tails. Play online with a friend, find an opponent, or pass one phone around.">
+<meta property="og:title" content="The Nutcracker: Ladders &amp; Mouse Tails">
+<meta property="og:description" content="Climb the ladders, dodge the Mouse King, and race to the crown. Play online with friends.">
+<meta property="og:image" content="/og.jpg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#143521">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --pine:#143521; --pine-2:#1d4a2e; --crimson:#7c1a1e; --cherry:#d42a3a; --pink:#f48ea0; --blush:#ffe6ea;
+  --gold:#d9a441; --gold-2:#f6d67a; --cream:#fdf5e8; --ink:#3b2416;
+  --serif:"Playfair Display", Georgia, "Times New Roman", serif;
+  --body:"EB Garamond", Georgia, "Times New Roman", serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{
+  margin:0; font-family:var(--body); color:var(--ink); background:var(--cream); font-size:1.15rem; line-height:1.5;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+a{color:var(--cherry)}
+/* ---------- hero ---------- */
+.hero{
+  background-color:var(--pine);
+  background-image:radial-gradient(circle at 20% 20%, rgba(244,142,160,.14) 0 2px, transparent 3px),
+                   radial-gradient(circle at 70% 60%, rgba(246,214,122,.16) 0 1.5px, transparent 2.5px);
+  background-size:46px 46px, 38px 38px;
+  color:var(--cream); padding:calc(env(safe-area-inset-top,0px) + 28px) 16px 0; position:relative; overflow:hidden;
+}
+.hero::after{ /* scalloped edge into the cream page */
+  content:""; display:block; height:26px; margin:0 -16px;
+  background:radial-gradient(circle at 18px 0, transparent 17px, var(--cream) 18px) 0 0/36px 26px repeat-x;
+}
+.hero-in{max-width:1100px; margin:0 auto; display:grid; gap:28px; align-items:center; grid-template-columns:minmax(0,1fr); padding-bottom:36px}
+@media (min-width:860px){ .hero-in{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:48px} }
+.kicker{font-family:var(--serif); font-style:italic; font-weight:700; color:var(--pink); letter-spacing:.04em; margin:0 0 6px; font-size:1.1rem}
+h1{font-family:var(--serif); font-weight:900; font-size:clamp(2.4rem,6.4vw,4.2rem); line-height:1.02; margin:0 0 14px; color:var(--gold-2);
+   text-shadow:0 3px 0 #0b2415}
+h1 em{display:block; font-style:italic; font-weight:700; color:#fff; font-size:.62em; margin-bottom:4px; text-shadow:none}
+.lede{font-size:1.25rem; max-width:34em; margin:0 0 22px; color:#f6ead6}
+.ctas{display:grid; gap:12px; max-width:440px}
+.btn{
+  display:flex; align-items:center; justify-content:center; gap:10px; text-decoration:none; cursor:pointer;
+  font-family:var(--serif); font-weight:700; font-size:1.15rem; border-radius:999px; padding:.8em 1.4em;
+  border:2px solid var(--crimson); background:var(--cherry); color:#fff; box-shadow:0 4px 0 var(--crimson);
+}
+.btn:hover{background:#e63748}
+.btn:active{transform:translateY(2px); box-shadow:0 2px 0 var(--crimson)}
+.btn:focus-visible,.join input:focus-visible{outline:3px solid var(--gold-2); outline-offset:3px}
+.btn.alt{background:var(--blush); color:var(--crimson); border-color:var(--pink); box-shadow:0 4px 0 #c46a7a}
+.btn.ghost{background:transparent; color:var(--gold-2); border-color:var(--gold); box-shadow:none}
+.btn small{font-family:var(--body); font-weight:400; font-style:italic; font-size:.85rem; opacity:.85}
+.join{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:4px}
+.join label{font-family:var(--serif); font-weight:700; color:var(--gold-2)}
+.join input{
+  font-family:var(--serif); font-weight:900; font-size:1.15rem; width:6.4em; padding:.55em .7em; border-radius:999px;
+  border:2px solid var(--gold); background:var(--cream); color:var(--crimson); text-align:center; letter-spacing:.16em; text-transform:uppercase;
+}
+.join button{padding:.6em 1.2em; font-size:1.05rem}
+.live{margin:16px 0 0; font-style:italic; color:#d9ccb5; min-height:1.5em; font-size:1.05rem}
+.live b{color:var(--gold-2); font-style:normal}
+.board{position:relative; justify-self:center; width:100%; max-width:540px}
+.board img.main{display:block; width:100%; height:auto; border-radius:12px; box-shadow:0 0 0 6px var(--cream),0 0 0 9px var(--gold),0 22px 50px rgba(0,0,0,.55); transform:rotate(1.2deg)}
+.board .peek{position:absolute; height:auto; filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.board .p1{width:16%; left:-6%; bottom:-4%; transform:rotate(-6deg)}
+.board .p2{width:24%; right:-6%; bottom:-6%; transform:rotate(5deg)}
+@media (prefers-reduced-motion:no-preference){
+  .board .p1{animation:bob 2.4s ease-in-out infinite}
+  .board .p2{animation:bob 2.8s ease-in-out .4s infinite}
+}
+@keyframes bob{50%{translate:0 -8px}}
+/* ---------- sections ---------- */
+main{max-width:1100px; margin:0 auto; padding:28px 16px 40px}
+h2{font-family:var(--serif); font-style:italic; font-weight:700; color:var(--cherry); font-size:clamp(1.8rem,4vw,2.4rem); margin:0 0 6px; text-align:center}
+.sub{text-align:center; color:#7a4a40; margin:0 auto 26px; max-width:36em}
+.steps{display:grid; gap:18px; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); list-style:none; padding:0; margin:0 0 48px}
+.steps li{background:#fff; border:2px solid #f6c9d1; border-radius:22px; padding:22px 20px 20px; position:relative; box-shadow:0 0 0 5px var(--blush)}
+.steps .n{position:absolute; top:-18px; left:20px; width:38px; height:38px; border-radius:50%; display:grid; place-items:center;
+  background:var(--pine); color:var(--gold-2); font-family:var(--serif); font-weight:900; font-size:1.15rem; border:3px solid var(--cream)}
+.steps h3{font-family:var(--serif); font-weight:700; color:var(--crimson); margin:8px 0 6px; font-size:1.3rem}
+.steps p{margin:0; color:#5a2f26}
+.cast{display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); list-style:none; padding:0; margin:0 0 48px}
+.cast li{text-align:center; background:var(--blush); border-radius:999px 999px 24px 24px; padding:22px 12px 16px; border:2px solid var(--pink)}
+.cast img{height:130px; width:auto; max-width:100%; object-fit:contain; filter:drop-shadow(0 4px 4px rgba(60,10,10,.25))}
+.cast b{display:block; font-family:var(--serif); color:var(--crimson); margin-top:8px}
+.cast span{font-size:.95rem; color:#7a4a40; font-style:italic}
+.rules{background:#fff; border:2px dashed var(--pink); border-radius:24px; padding:22px 24px; max-width:760px; margin:0 auto 40px}
+.rules ul{margin:.4em 0 0; padding-left:1.2em}
+.rules li{margin:.25em 0}
+.again{text-align:center; margin:0 0 10px}
+.again .btn{display:inline-flex}
+footer{background:var(--pine); color:#cbbfa8; text-align:center; padding:26px 16px calc(26px + env(safe-area-inset-bottom,0px)); font-size:1rem}
+footer a{color:var(--gold-2)}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <p class="kicker">A board game for 1 to 4 players</p>
+      <h1><em>The Nutcracker</em>Ladders &amp; Mouse Tails</h1>
+      <p class="lede">Climb the ribbon-tied ladders, dodge the Mouse King’s tail, and dance your way to the crown on square 100, with Tchaikovsky’s March playing along.</p>
+      <div class="ctas">
+        <a class="btn" href="/play/?quick">Find an opponent <small>2 players, online</small></a>
+        <a class="btn alt" href="/play/?create">Play with friends <small>get a code to share</small></a>
+        <form class="join" action="/play/" method="get" id="joinForm">
+          <label for="code">Have a code?</label>
+          <input id="code" name="join" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" required>
+          <button class="btn ghost" type="submit">Join</button>
+        </form>
+        <a class="btn ghost" href="/play/">Pass one phone around</a>
+      </div>
+      <p class="live" id="live" aria-live="polite"></p>
+    </div>
+    <div class="board">
+      <img class="main" src="/board.jpg" width="1254" height="1264" alt="The Nutcracker board: a 10 by 10 grid with ladders, mouse tails, a Christmas tree, a castle and dancers">
+      <img class="peek p1" src="/chars/toy-drummer.png" alt="">
+      <img class="peek p2" src="/chars/sugar-plum-fairy.png" alt="">
+    </div>
+  </div>
+</header>
+
+<main>
+  <h2>How to play</h2>
+  <p class="sub">No sign-up and nothing to install. It works in the browser on any phone or computer.</p>
+  <ol class="steps">
+    <li><span class="n">1</span><h3>Pick how to play</h3><p>Find a stranger to play, create a private game and send friends the 4-letter code, or pass one phone around the table.</p></li>
+    <li><span class="n">2</span><h3>Roll and dance</h3><p>Take turns rolling the die. Your character hops square by square from 1 towards the crown at 100.</p></li>
+    <li><span class="n">3</span><h3>Ladders up, tails down</h3><p>Land at the foot of a ladder to climb it. Land where a mouse’s tail begins and you’ll slide all the way down.</p></li>
+  </ol>
+
+  <h2>The cast</h2>
+  <p class="sub">Each player dances as a character from the board.</p>
+  <ul class="cast">
+    <li><img src="/chars/nutcracker.png" alt=""><b>Nutcracker</b><span>Player 1</span></li>
+    <li><img src="/chars/sugar-plum-fairy.png" alt=""><b>Sugar Plum Fairy</b><span>Player 2</span></li>
+    <li><img src="/chars/toy-drummer.png" alt=""><b>Toy Drummer</b><span>Player 3</span></li>
+    <li><img src="/chars/swan-princess.png" alt=""><b>Swan Princess</b><span>Player 4</span></li>
+  </ul>
+
+  <div class="rules">
+    <h2 style="text-align:left;font-size:1.6rem">The small print</h2>
+    <ul>
+      <li>Ladders: 3 → 24, 40 → 59, 46 → 65 and 68 → 89.</li>
+      <li>Mouse tails: 82 → 39, 74 → 52 and 31 → 6.</li>
+      <li>You must land exactly on 100. Roll too high and you stay where you are.</li>
+      <li>Lost your connection? Open the same link again and you’ll be back in your seat.</li>
+    </ul>
+  </div>
+  <p class="again"><a class="btn" href="/play/?quick">Find an opponent</a></p>
+</main>
+
+<footer>
+  Music: Tchaikovsky, <i>The Nutcracker</i>, Op. 71, March (public domain), played in your browser.
+</footer>
+
+<script>
+(function(){
+  const f=document.getElementById("joinForm"), i=document.getElementById("code");
+  f.addEventListener("submit",e=>{ e.preventDefault(); const c=i.value.trim().toUpperCase(); if(c.length===4) location.href="/play/?join="+encodeURIComponent(c); else i.focus(); });
+  const live=document.getElementById("live");
+  async function stats(){
+    try{
+      const r=await fetch("/api/stats",{cache:"no-store"}); const s=await r.json();
+      live.innerHTML = s.players>0 ? `<b>${s.players}</b> ${s.players===1?"player is":"players are"} dancing across the board right now.` : "";
+    }catch(e){}
+  }
+  stats(); setInterval(stats,20000);
+})();
+</script>
+</body>
+</html>
