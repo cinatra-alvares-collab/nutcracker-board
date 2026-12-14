@@ -77,9 +77,6 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 .players li.turn{border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-2)}
 .players svg{flex:none}
 .pos{margin-left:auto; font-family:var(--serif); font-weight:900; color:var(--crimson)}
-.legend{display:grid; gap:8px; font-size:1.02rem; margin:0; padding:0; list-style:none; color:#5a2f26}
-.legend li{display:flex; align-items:center; gap:10px}
-.legend svg{flex:none}
 .row{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
 .label{font-family:var(--serif); font-weight:700; color:var(--crimson)}
 .seg button.snd[aria-pressed="true"]{background:var(--cherry); border-color:var(--crimson); color:#fff}
@@ -158,7 +155,6 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
       </div>
       <p class="status" id="status" aria-live="polite"></p>
       <ul class="players" id="players"></ul>
-      <ul class="legend" id="legend"></ul>
     </div>
   </section>
 </div>
@@ -222,12 +218,6 @@ TAILS.forEach(t=>M+=endRing(t.tip,false));
 LADDERS.forEach(l=>M+=startDisc(l.foot,l.to,true));
 TAILS.forEach(t=>M+=startDisc(t.head,t.to,false));
 
-
-/* legend */
-document.getElementById("legend").innerHTML=`
-  <li>Land at the foot of a ladder to climb it: ${LADDERS.map(l=>`${l.from} → ${l.to}`).join(", ")}.</li>
-  <li>Land where a mouse’s tail begins to slide down to its curled tip: ${TAILS.map(t=>`${t.from} → ${t.to}`).join(", ")}.</li>
-  <li>Land exactly on 100 to win; a roll that overshoots means you stay put.</li>`;
 
 /* ================= sound ================= */
 const Snd=(()=>{
