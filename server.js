@@ -103,7 +103,7 @@ function seat(room, ws, token, name) {
   if (s.ws && s.ws !== ws) { try { s.ws.close(4000, "replaced"); } catch (e) {} }
   const nm = cleanName(name);
   if (!s.token || s.token !== token) { s.token = crypto.randomBytes(12).toString("hex"); if (!nm) s.name = ""; }
-  s.ws = ws;
+  s.ws = ws; clearTimeout(s.graceTimer);
   if (nm) s.name = nm;
   ws.room = room; ws.slot = i;
   room.lastActive = Date.now();
@@ -113,12 +113,27 @@ function seat(room, ws, token, name) {
   broadcast(room, { t: "note", text: "join", slot: i });
   return i;
 }
-function unseat(ws) {
+// A dropped connection (a page refresh, a phone locking) gets a short grace period
+// before the turn moves on, so refreshing never costs anyone their go.
+const GRACE_MS = 20000;
+function unseat(ws, immediate) {
   const room = ws.room; if (!room) return;
   const s = room.seats[ws.slot];
   if (s && s.ws === ws) {
     s.ws = null;
-    if (room.turn === ws.slot && !room.over) room.turn = nextSlot(room, room.turn);
+    const slot = ws.slot;
+    if (room.turn === slot && !room.over) {
+      if (immediate) room.turn = nextSlot(room, slot);
+      else {
+        clearTimeout(s.graceTimer);
+        s.graceTimer = setTimeout(() => {
+          if (!s.ws && room.turn === slot && !room.over && rooms.get(room.code) === room) {
+            room.turn = nextSlot(room, slot);
+            broadcast(room, snapshot(room));
+          }
+        }, GRACE_MS);
+      }
+    }
     room.lastActive = Date.now();
     broadcast(room, snapshot(room));
     broadcast(room, { t: "note", text: "left", slot: ws.slot });
@@ -175,17 +190,17 @@ wss.on("connection", ws => {
     if (!m || typeof m.t !== "string") return;
     ws.isAlive = true;
     switch (m.t) {
-      case "create": unseat(ws); seat(makeRoom(false), ws, null, m.name); break;
+      case "create": unseat(ws, true); seat(makeRoom(false), ws, null, m.name); break;
       case "join": {
         const code = String(m.code || "").toUpperCase().slice(0, 4);
         const room = rooms.get(code);
         if (!room) return send(ws, { t: "nogame", code });
         if (ws.room === room) return;
-        unseat(ws);
+        unseat(ws, true);
         if (seat(room, ws, typeof m.token === "string" ? m.token : null, m.name) < 0) send(ws, { t: "full", code });
         break;
       }
-      case "quick": unseat(ws); quick(ws, m.name); break;
+      case "quick": unseat(ws, true); quick(ws, m.name); break;
       case "name": {
         const room = ws.room; if (!room) break;
         const s = room.seats[ws.slot]; if (!s || s.ws !== ws) break;
@@ -193,7 +208,7 @@ wss.on("connection", ws => {
       }
       case "roll": roll(ws); break;
       case "new": restart(ws); break;
-      case "leave": unseat(ws); break;
+      case "leave": unseat(ws, true); break;
       case "ping": send(ws, { t: "pong" }); break;
     }
   });
