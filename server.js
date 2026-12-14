@@ -139,10 +139,11 @@ function roll(ws) {
   const win = dest === 100;
   room.pos[slot] = dest; room.started = true;
   if (win) room.over = true;
-  room.turn = win ? slot : nextSlot(room, slot);
+  const again = !win && v === 6;                              // a six earns another roll
+  room.turn = (win || again) ? slot : nextSlot(room, slot);
   room.busyUntil = now + 400;
   room.lastActive = now;
-  broadcast(room, { t: "move", slot, v, from, to, dest, kind, win, next: room.turn });
+  broadcast(room, { t: "move", slot, v, from, to, dest, kind, win, again, next: room.turn });
 }
 function restart(ws) {
   const room = ws.room; if (!room) return;
