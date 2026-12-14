@@ -119,6 +119,27 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
   .top a{font-size:.92rem}
 }
 #rollBtn{white-space:nowrap}
+.players li{min-width:0}
+.who{display:grid; line-height:1.15; min-width:0}
+.who b{font-family:var(--serif); font-weight:700; color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.who small{font-size:.85rem; color:#8a5a50; font-style:italic}
+.as{font-weight:400; font-style:italic; color:#7a4a40}
+.linkbtn{background:none; border:0; box-shadow:none; padding:0; color:var(--cherry); font-family:var(--body); font-weight:600; font-size:1rem; text-decoration:underline; text-underline-offset:3px; justify-self:start}
+.linkbtn:hover{background:none; color:var(--crimson)}
+.linkbtn:active{transform:none; box-shadow:none}
+dialog.names{border:3px solid var(--pink); border-radius:24px; padding:0; background:var(--blush); color:var(--ink); width:min(440px, calc(100vw - 32px));
+  box-shadow:0 0 0 6px var(--cream), 0 0 0 9px var(--gold), 0 24px 60px rgba(0,0,0,.5); max-height:calc(100dvh - 40px); overflow:auto}
+dialog.names::backdrop{background:rgba(10,30,18,.62)}
+dialog.names form{display:grid; gap:14px; padding:22px 22px 20px}
+dialog.names h2{margin:0; font-family:var(--serif); font-style:italic; font-weight:700; color:var(--cherry); font-size:1.75rem; line-height:1.1}
+dialog.names p{margin:0; color:#6a3a30}
+.namerow{display:grid; grid-template-columns:52px minmax(0,1fr); gap:12px; align-items:center; background:#fff; border:2px solid #f6c9d1; border-radius:18px; padding:8px 12px 8px 8px}
+.namerow img{height:52px; width:52px; object-fit:contain}
+.namerow label{display:grid; gap:2px; font-family:var(--serif); font-weight:700; color:var(--crimson); font-size:.95rem}
+.namerow input{font-family:var(--body); font-size:1.15rem; padding:.35em .6em; border-radius:12px; border:2px solid var(--pink); background:var(--cream); color:var(--ink); width:100%}
+.namerow input:focus-visible{outline:3px solid var(--gold); outline-offset:1px}
+dialog.names .go{justify-self:stretch; font-size:1.15rem}
+#dlgSeg button[aria-pressed="true"]{background:#2f7d3f; border-color:#1d5228; color:#fff}
 </style>
 </head>
 <body>
@@ -149,6 +170,7 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
       </div>
     </div>
     <ul class="players" id="players"></ul>
+    <button class="linkbtn" id="namesBtn" type="button">Change names</button>
       <div class="online" id="online">
         <div class="row" id="lobby">
           <span class="label">Play online</span>
@@ -182,6 +204,17 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
       </div>
   </section>
 </main>
+<dialog class="names" id="namesDlg" aria-labelledby="namesTitle">
+  <form method="dialog" id="namesForm">
+    <h2 id="namesTitle">Who’s playing?</h2>
+    <p id="namesHint">Type a name for each character.</p>
+    <div class="row" id="dlgCount"><span class="label">How many players?</span>
+      <div class="seg" id="dlgSeg"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button></div>
+    </div>
+    <div id="nameRows" style="display:grid; gap:10px"></div>
+    <button class="go" id="namesGo" type="submit" value="ok">Let’s play</button>
+  </form>
+</dialog>
 
 <script>
 (function(){
@@ -356,7 +389,15 @@ const OFF=[[-24,0],[24,0],[-8,12],[8,12]];
 function figure(c){ const h=c.h, w=h*c.ar;
   return `<ellipse cx="0" cy="0" rx="${(w*.36).toFixed(1)}" ry="6" fill="rgba(40,10,10,.28)"/>
   <ellipse class="ring" cx="0" cy="0" rx="${(w*.48+6).toFixed(1)}" ry="11" fill="rgba(246,214,122,.35)" stroke="#f6d67a" stroke-width="3" stroke-dasharray="6 4" visibility="hidden"/>
-  <g class="lift"><g class="bob"><g class="flip"><image href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}" filter="url(#lift)"/></g></g></g>`; }
+  <g class="lift"><g class="bob"><g class="flip"><image href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}" filter="url(#lift)"/></g></g></g>
+  <g class="nametag" visibility="hidden"><rect y="4" height="36" rx="18" fill="#fdf5e8" stroke="${c.c}" stroke-width="3"/><text y="30" text-anchor="middle" font-size="26" font-weight="700" fill="${c.c}"></text></g>`; }
+function setTag(p){
+  const g=p.el.querySelector(".nametag"), t=g.querySelector("text"), r=g.querySelector("rect");
+  if(!p.player){ g.setAttribute("visibility","hidden"); return; }
+  t.textContent=p.player; g.setAttribute("visibility","visible");
+  let w=p.player.length*14+26; try{ const L=t.getComputedTextLength(); if(L>0) w=L+28; }catch(e){}
+  r.setAttribute("x",(-w/2).toFixed(1)); r.setAttribute("width",w.toFixed(1));
+}
 const tokensG=document.getElementById("tokens"), statusEl=document.getElementById("status"),
       playersEl=document.getElementById("players"), rollBtn=document.getElementById("rollBtn"), dieEl=document.getElementById("die");
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -392,12 +433,21 @@ function linear(p,x,y,ms){
   });
 }
 function renderPlayers(){
-  playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:30px;width:auto;flex:none">${p.name}<span class="pos">${p.pos||"–"}</span></li>`).join("");
+  players.forEach((p,i)=>{ p.player=namesFor(i); setTag(p); });
+  playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:32px;width:auto;flex:none"><span class="who">${p.player?`<b>${esc(p.player)}</b><small>${p.name}</small>`:`<b>${p.name}</b>`}</span><span class="pos">${p.pos||"–"}</span></li>`).join("");
   players.forEach((p,i)=>{ const on=i===turn&&!over&&p.pos; p.ring.setAttribute("visibility",on?"visible":"hidden"); p.el.classList.toggle("active",!!on); p.el.querySelector("image").setAttribute("filter",on?"url(#glow)":"url(#lift)"); });
   players.filter(p=>p.pos).sort((a,b)=>(a.y-b.y)||(a.i===turn?1:-1)).forEach(p=>tokensG.appendChild(p.el));
 }
 const say=h=>statusEl.innerHTML=h;
-const who=p=>`<strong style="color:${p.c}">${p.name}</strong>`;
+const esc=t=>String(t).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const cleanName=t=>String(t||"").replace(/[\u0000-\u001f\u007f]/g,"").replace(/\s+/g," ").trim().slice(0,16);
+const label=p=>p.player||p.name;
+const who=p=>p.player ? `<strong style="color:${p.c}">${esc(p.player)}</strong> <span class="as">(${p.name})</span>` : `<strong style="color:${p.c}">${p.name}</strong>`;
+const store={get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
+let localNames=store.get("lmt-local-names",[]), onlineNames=[];
+{ const n=+store.get("lmt-count",2); if(n>=1&&n<=4) count=n; }
+if(!Array.isArray(localNames)) localNames=[];
+function namesFor(i){ return cleanName(mode==="online" ? (onlineNames[i]||"") : (localNames[i]||"")); }
 
 /* ---------- state ---------- */
 let mode="local", mySlot=0, code="", vacant=[], isPublic=false, pendingRoll=false;
@@ -424,8 +474,9 @@ function canRoll(){ return !busy && !over && !pendingRoll && players.length>0 &&
 function refresh(){
   rollBtn.disabled=!canRoll();
   if(mode==="online" && !over && !busy && players[turn]){
-    rollBtn.textContent= waitingForOpponent() ? "Waiting for an opponent…" : turn===mySlot ? "Roll the die" : `${players[turn].name}’s turn`;
+    rollBtn.textContent= waitingForOpponent() ? "Waiting for an opponent…" : turn===mySlot ? "Roll the die" : `${label(players[turn])}’s turn`;
   } else rollBtn.textContent="Roll the die";
+  playersEl.querySelectorAll("li .tag").forEach(t=>t.remove());
   playersEl.querySelectorAll("li").forEach((li,i)=>{
     if(mode==="local") return;
     const t=document.createElement("span"); t.className="tag"+(isVacant(i)?" off":"");
@@ -514,7 +565,7 @@ function connect(first){
     if(!code){ wantOnline=false; showLobby("Couldn’t reach the game server. Check your connection and try again."); return; }
     const wait=Math.min(8000,600*Math.pow(1.7,retry++));
     setNet(`Connection lost. Reconnecting to game <strong>${code}</strong>…`);
-    retryTimer=setTimeout(()=>connect(()=>wsSend({t:"join",code,token:getToken(code)})),wait);
+    retryTimer=setTimeout(()=>connect(()=>wsSend({t:"join",code,token:getToken(code),name:myName()})),wait);
   };
 }
 function handle(m){
@@ -525,7 +576,7 @@ function handle(m){
       try{ history.replaceState(null,"","/play/?join="+code); }catch(e){}
       break;
     case "sync": enqueue(async()=>{
-      vacant=m.vacant||[]; isPublic=!!m.public;
+      vacant=m.vacant||[]; isPublic=!!m.public; onlineNames=Array.isArray(m.names)?m.names:[];
       if(firstSync || m.n!==players.length || players.some((p,i)=>p.pos!==m.pos[i])) build(m.n,m.pos,m.turn,m.over);
       else { turn=m.turn; over=m.over; renderPlayers(); refresh(); }
       firstSync=false; pendingRoll=false; refresh();
@@ -547,12 +598,13 @@ function goOnline(first,msg){
   wantOnline=true; setNet(msg);
   if(ws && ws.readyState===1) first(); else connect(first);
 }
-function createGame(){ goOnline(()=>wsSend({t:"create"}),"Setting up your game…"); }
-function quickMatch(){ goOnline(()=>wsSend({t:"quick"}),"Looking for an opponent…"); }
+const myName=()=>cleanName(store.get("lmt-my-name",""));
+function createGame(){ askMyName("create",()=>goOnline(()=>wsSend({t:"create",name:myName()}),"Setting up your game…")); }
+function quickMatch(){ askMyName("quick",()=>goOnline(()=>wsSend({t:"quick",name:myName()}),"Looking for an opponent…")); }
 function joinGame(c){
   c=(c||"").trim().toUpperCase();
   if(c.length!==4){ setNet("Type the 4-letter code your friend sent you."); return; }
-  goOnline(()=>wsSend({t:"join",code:c,token:getToken(c)}),"Joining game "+c+"…");
+  askMyName("join",()=>goOnline(()=>wsSend({t:"join",code:c,token:getToken(c),name:myName()}),"Joining game "+c+"…"));
 }
 function leave(){
   wantOnline=false; clearTimeout(retryTimer);
@@ -567,8 +619,60 @@ setInterval(()=>{
   if(ws.readyState===1){ wsSend({t:"ping"}); if(Date.now()-lastMsg>20000){ try{ ws.close(); }catch(e){} } }
 },5000);
 document.addEventListener("visibilitychange",()=>{
-  if(document.visibilityState==="visible" && wantOnline && code && (!ws || ws.readyState>1)) connect(()=>wsSend({t:"join",code,token:getToken(code)}));
+  if(document.visibilityState==="visible" && wantOnline && code && (!ws || ws.readyState>1)) connect(()=>wsSend({t:"join",code,token:getToken(code),name:myName()}));
 });
+
+/* ---------- names card ---------- */
+const dlg=document.getElementById("namesDlg"), rowsEl=document.getElementById("nameRows"), hintEl=document.getElementById("namesHint"), goBtn=document.getElementById("namesGo");
+let afterNames=null;
+function row(c,i,val,lab){
+  return `<div class="namerow"><img src="${c.src}" alt=""><label>${lab}<input data-i="${i}" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Name" value="${esc(val)}"></label></div>`;
+}
+function openDlg(){ if(dlg.open){ const f=rowsEl.querySelector("input"); if(f) f.focus(); return; } try{ dlg.showModal(); }catch(e){ dlg.setAttribute("open",""); } const f=rowsEl.querySelector("input"); if(f){ setTimeout(()=>{ f.focus(); f.select(); },60); } }
+function setCount(n){
+  count=n; store.set("lmt-count",n);
+  document.querySelectorAll("#countSeg button,#dlgSeg button").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.n===n?"true":"false"));
+}
+function askLocalNames(){
+  if(mode!=="local") return askMyName("rename",null);
+  afterNames="local"; document.getElementById("dlgCount").hidden=false; setCount(count);
+  const typed=[...rowsEl.querySelectorAll("input")].map(x=>x.value);
+  hintEl.textContent= count===1 ? "Type your name. It shows under your character on the board." : "Type a name for each player. Each name shows under that character on the board.";
+  rowsEl.innerHTML=COLORS.slice(0,count).map((c,i)=>row(c,i,(dlg.open&&typed[i]!=null)?typed[i]:(localNames[i]||""),`Plays the ${c.name}`)).join("");
+  goBtn.textContent="Let’s play"; openDlg();
+}
+function askMyName(kind,then){
+  afterNames={kind,then}; document.getElementById("dlgCount").hidden=true;
+  const lab= kind==="create" ? "You’ll play the Nutcracker" : kind==="rename" ? `You play the ${players[mySlot]?players[mySlot].name:"game"}` : "Your name";
+  hintEl.textContent= kind==="rename" ? "Change how your name shows to everyone in this game." : "Your name shows under your character, so the other players know who’s who.";
+  rowsEl.innerHTML=row(COLORS[kind==="create"?0:(kind==="rename"?mySlot:0)]||COLORS[0],0,myName(),lab);
+  if(kind!=="create" && kind!=="rename") rowsEl.querySelector("img").style.visibility="hidden";
+  goBtn.textContent= kind==="quick" ? "Find an opponent" : kind==="create" ? "Create the game" : kind==="join" ? "Join the game" : "Save";
+  openDlg();
+}
+document.getElementById("dlgSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b||mode!=="local") return;
+  setCount(+b.dataset.n); newGame(); askLocalNames();
+});
+rowsEl.addEventListener("keydown",e=>{
+  if(e.key!=="Enter" || !e.target.matches("input")) return;
+  const ins=[...rowsEl.querySelectorAll("input")], k=ins.indexOf(e.target);
+  if(k<ins.length-1){ e.preventDefault(); ins[k+1].focus(); }
+});
+dlg.addEventListener("close",()=>{
+  const vals=[...rowsEl.querySelectorAll("input")].map(x=>cleanName(x.value));
+  const submitted=dlg.returnValue==="ok"; dlg.returnValue="";
+  const job=afterNames; afterNames=null;
+  if(!submitted || !job) return;
+  if(job==="local"){
+    vals.forEach((v,i)=>localNames[i]=v); store.set("lmt-local-names",localNames);
+    renderPlayers(); refresh(); prompt0(); return;
+  }
+  store.set("lmt-my-name",vals[0]||"");
+  if(job.kind==="rename"){ wsSend({t:"name",name:vals[0]||""}); return; }
+  if(job.then) job.then();
+});
+document.getElementById("namesBtn").addEventListener("click",()=>{ if(mode==="online") askMyName("rename",null); else askLocalNames(); });
 
 /* ---------- controls ---------- */
 rollBtn.addEventListener("click",()=>{
@@ -595,9 +699,8 @@ document.getElementById("newBtn").addEventListener("click",()=>{
   enqueue(async()=>{ build(count); prompt0(); });
 });
 document.getElementById("countSeg").addEventListener("click",e=>{
-  const b=e.target.closest("button"); if(!b||mode!=="local") return; count=+b.dataset.n;
-  document.querySelectorAll("#countSeg button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
-  newGame();
+  const b=e.target.closest("button"); if(!b||mode!=="local") return;
+  setCount(+b.dataset.n); newGame(); askLocalNames();
 });
 document.getElementById("quickBtn").addEventListener("click",()=>quickMatch());
 document.getElementById("hostBtn").addEventListener("click",()=>createGame());
@@ -615,6 +718,7 @@ const qp=new URLSearchParams(location.search);
 if(qp.get("join")){ document.getElementById("codeIn").value=qp.get("join").toUpperCase(); joinGame(qp.get("join")); }
 else if(qp.has("quick")){ try{ history.replaceState(null,"","/play/"); }catch(e){} quickMatch(); }
 else if(qp.has("create")){ try{ history.replaceState(null,"","/play/"); }catch(e){} createGame(); }
+else askLocalNames();
 })();
 </script>
 </body>
