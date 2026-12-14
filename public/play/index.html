@@ -102,6 +102,7 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 .net{font-size:1.02rem; color:#5a2f26; margin:0}
 .tag{font-size:.75rem; font-family:var(--serif); font-weight:700; color:#fff; background:#2f7d3f; border-radius:99px; padding:1px 7px; margin-left:4px}
 .tag.off{background:#9a8a86}
+.invite{width:100%; font-family:var(--body); font-size:.95rem; padding:.4em .7em; border-radius:10px; border:2px dashed var(--pink); background:var(--cream); color:var(--ink)}
 [hidden]{display:none !important}
 .top{margin:0 0 -4px}
 .top a{font-family:var(--serif); font-weight:700; color:var(--crimson); text-decoration:none; font-size:1rem}
@@ -181,8 +182,10 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
         <div class="row" id="inGame" hidden>
           <span class="label">Game code</span><span class="code" id="codeOut"></span>
           <button class="ghost" id="copyBtn">Copy invite link</button>
+          <button class="ghost" id="shareBtn" hidden>Share…</button>
           <button class="ghost" id="leaveBtn">Leave</button>
         </div>
+        <input class="invite" id="inviteOut" readonly hidden aria-label="Invite link">
         <p class="net" id="net">Playing on this device. Find an opponent, or create a game and send friends the code.</p>
       </div>
       <div class="row" id="countRow">
@@ -707,11 +710,23 @@ document.getElementById("hostBtn").addEventListener("click",()=>createGame());
 document.getElementById("joinBtn").addEventListener("click",()=>joinGame(document.getElementById("codeIn").value));
 document.getElementById("codeIn").addEventListener("keydown",e=>{ if(e.key==="Enter") joinGame(e.target.value); });
 document.getElementById("leaveBtn").addEventListener("click",()=>leave());
+async function copyText(t){
+  try{ if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(t); return true; } }catch(e){}
+  try{ const ta=document.createElement("textarea"); ta.value=t; ta.setAttribute("readonly",""); ta.style.cssText="position:fixed;top:0;left:0;opacity:0";
+       document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,t.length); const ok=document.execCommand("copy"); ta.remove(); return ok; }catch(e){ return false; }
+}
 document.getElementById("copyBtn").addEventListener("click",async e=>{
-  const link=inviteLink(), b=e.currentTarget;
-  try{ if(navigator.share){ await navigator.share({title:"Ladders & Mouse Tails",text:"Join my Nutcracker game! Code "+code,url:link}); return; } }catch(err){ if(err && err.name==="AbortError") return; }
-  try{ await navigator.clipboard.writeText(link); b.textContent="Link copied!"; }catch(err){ b.textContent=code; }
-  setTimeout(()=>b.textContent="Copy invite link",2000);
+  const link=inviteLink(), b=e.currentTarget, out=document.getElementById("inviteOut");
+  out.value=link; out.hidden=false;
+  const ok=await copyText(link);
+  if(ok){ b.textContent="Link copied!"; setNet(`Invite link copied. Paste it into a message to your friends, or tell them the code <strong>${code}</strong>.`); }
+  else { b.textContent="Copy invite link"; out.focus(); out.select(); setNet(`Couldn’t copy automatically. The link is selected below the buttons, so copy it from there, or tell your friends the code <strong>${code}</strong>.`); }
+  clearTimeout(b._t); b._t=setTimeout(()=>b.textContent="Copy invite link",2500);
+});
+const shareBtn=document.getElementById("shareBtn");
+if(navigator.share) shareBtn.hidden=false;
+shareBtn.addEventListener("click",async()=>{
+  try{ await navigator.share({title:"Ladders & Mouse Tails",text:"Join my Nutcracker game! Code "+code,url:inviteLink()}); }catch(err){}
 });
 newGame();
 const qp=new URLSearchParams(location.search);
