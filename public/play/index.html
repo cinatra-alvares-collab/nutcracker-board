@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Play · Ladders &amp; Mouse Tails</title>
+<meta name="description" content="A Nutcracker board game of ladders and mouse tails. Play with friends on your own phones, or find an opponent online.">
+<meta property="og:title" content="The Nutcracker: Ladders &amp; Mouse Tails">
+<meta property="og:description" content="Climb the ladders, dodge the Mouse King, and race to the crown. Play online with friends.">
+<meta property="og:image" content="/og.jpg">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=EB+Garamond:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: light;
+  --pine:#143521; --crimson:#7c1a1e; --cherry:#d42a3a; --pink:#f48ea0; --blush:#ffe6ea;
+  --gold:#d9a441; --gold-2:#f6d67a; --cream:#fdf5e8; --ink:#3b2416;
+  --serif:"Playfair Display", Georgia, "Times New Roman", serif;
+  --body:"EB Garamond", Georgia, "Times New Roman", serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0; min-height:100vh; font-family:var(--body); color:var(--ink);
+  background-color:var(--pine);
+  background-image:radial-gradient(circle at 20% 20%, rgba(244,142,160,.10) 0 2px, transparent 3px),
+                   radial-gradient(circle at 70% 60%, rgba(246,214,122,.12) 0 1.5px, transparent 2.5px);
+  background-size:46px 46px, 38px 38px;
+}
+.wrap{max-width:980px; margin:0 auto; padding:clamp(6px,2vw,22px) clamp(6px,2vw,18px) 34px}
+.poster{display:block; width:100%; height:auto; border-radius:10px; box-shadow:0 18px 50px rgba(0,0,0,.55)}
+.poster text{font-family:var(--serif)}
+
+.panel{
+  position:relative; margin-top:20px; background:var(--blush); border-radius:22px;
+  padding:clamp(18px,3vw,28px); border:3px solid var(--pink);
+  box-shadow:0 0 0 6px var(--cream), 0 0 0 9px var(--gold), 0 14px 36px rgba(0,0,0,.4);
+  display:grid; gap:18px; grid-template-columns:minmax(0,1fr);
+}
+.panel::before{
+  content:""; position:absolute; inset:8px; border-radius:16px; border:2px dashed rgba(212,42,58,.35); pointer-events:none;
+}
+@media (min-width:660px){ .panel{grid-template-columns:auto minmax(0,1fr)} }
+.panel h2{margin:0; font-family:var(--serif); font-style:italic; font-weight:700; color:var(--cherry); font-size:clamp(1.5rem,3.6vw,2rem); line-height:1.1}
+.dice-box{display:flex; flex-direction:column; align-items:center; gap:12px; position:relative}
+.die{
+  width:96px; height:96px; border-radius:20px; background:var(--cream); border:3px solid var(--cherry);
+  display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); padding:13px;
+  box-shadow:0 5px 0 var(--crimson), inset 0 0 0 4px #fff;
+}
+.die i{width:16px; height:16px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ff8a98, var(--cherry) 55%, var(--crimson)); place-self:center; visibility:hidden}
+.die i.on{visibility:visible}
+.die.roll{animation:wobble .5s ease}
+@keyframes wobble{25%{transform:rotate(-14deg) scale(1.06)}60%{transform:rotate(10deg)}100%{transform:none}}
+button{
+  font-family:var(--serif); font-weight:700; font-size:1.05rem; cursor:pointer; border-radius:999px;
+  padding:.7em 1.4em; border:2px solid var(--crimson); background:var(--cherry); color:#fff;
+  box-shadow:0 4px 0 var(--crimson);
+}
+button:hover{background:#e63748}
+button:active{transform:translateY(2px); box-shadow:0 2px 0 var(--crimson)}
+button:disabled{opacity:.55; cursor:default; transform:none}
+button:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
+button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 var(--pink); border-color:var(--cherry)}
+.seg{display:flex; gap:6px; flex-wrap:wrap; align-items:center}
+.seg button{padding:.35em .95em; font-size:1rem; background:#fff; color:var(--cherry); border-color:var(--pink); box-shadow:none}
+.seg button[aria-pressed="true"]{background:#2f7d3f; border-color:#1d5228; color:#fff}
+.status{font-size:1.22rem; min-height:2.6em; margin:0; line-height:1.35}
+.status strong{font-family:var(--serif)}
+.players{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px}
+.players li{display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px; background:#fff; border:2px solid #f6c9d1; font-size:1.06rem}
+.players li.turn{border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-2)}
+.players svg{flex:none}
+.pos{margin-left:auto; font-family:var(--serif); font-weight:900; color:var(--crimson)}
+.legend{display:grid; gap:8px; font-size:1.02rem; margin:0; padding:0; list-style:none; color:#5a2f26}
+.legend li{display:flex; align-items:center; gap:10px}
+.legend svg{flex:none}
+.row{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+.label{font-family:var(--serif); font-weight:700; color:var(--crimson)}
+.seg button.snd[aria-pressed="true"]{background:var(--cherry); border-color:var(--crimson); color:#fff}
+.note{font-size:.95rem; color:#7a4a40; margin:0}
+.online{display:grid; gap:10px; padding:12px 14px; border-radius:16px; background:#fff; border:2px solid #f6c9d1}
+.online input{font-family:var(--serif); font-weight:700; font-size:1.05rem; width:6.2em; padding:.45em .7em; border-radius:999px; border:2px solid var(--pink); text-transform:uppercase; letter-spacing:.12em; text-align:center; color:var(--crimson); background:var(--cream)}
+.online input:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
+.code{font-family:var(--serif); font-weight:900; font-size:1.6rem; letter-spacing:.18em; color:var(--cherry)}
+.net{font-size:1.02rem; color:#5a2f26; margin:0}
+.tag{font-size:.75rem; font-family:var(--serif); font-weight:700; color:#fff; background:#2f7d3f; border-radius:99px; padding:1px 7px; margin-left:4px}
+.tag.off{background:#9a8a86}
+[hidden]{display:none !important}
+.top{margin:0 0 10px}
+.top a{font-family:var(--serif); font-weight:700; color:var(--gold-2); text-decoration:none; font-size:1rem}
+.top a:hover{text-decoration:underline}
+#tokens .active .bob{animation:bob 1.1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){ .die.roll{animation:none} #tokens .active .bob{animation:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="top"><a href="/">← Ladders &amp; Mouse Tails</a></nav>
+  <svg class="poster" id="poster" viewBox="0 0 1254 1264" role="img" aria-label="Nutcracker ladders and mouse tails board">
+    <defs>
+      <linearGradient id="goldg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde79a"/><stop offset=".5" stop-color="#e0ad45"/><stop offset="1" stop-color="#a66e12"/></linearGradient>
+      <radialGradient id="o0" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffd0d5"/><stop offset=".3" stop-color="#e3283a"/><stop offset="1" stop-color="#6e0c14"/></radialGradient>
+      <radialGradient id="o1" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".3" stop-color="#2f66c9"/><stop offset="1" stop-color="#132c63"/></radialGradient>
+      <radialGradient id="o2" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#d8f5d8"/><stop offset=".3" stop-color="#2f9a4c"/><stop offset="1" stop-color="#11421f"/></radialGradient>
+      <radialGradient id="o3" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0f5"/><stop offset=".3" stop-color="#f27aa0"/><stop offset="1" stop-color="#8a2148"/></radialGradient>
+      <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".45"/></filter>
+    </defs>
+    <image href="/board.jpg" x="0" y="0" width="1254" height="1264"/>
+    <g id="nums"></g>
+    <g id="marks"></g>
+    <g id="tokens"></g>
+  </svg>
+
+  <section class="panel" aria-label="Game controls">
+    <div class="dice-box">
+      <div class="die" id="die" aria-label="Die showing 1" role="img"></div>
+      <button id="rollBtn">Roll the die</button>
+    </div>
+    <div style="display:grid; gap:14px; align-content:start">
+      <h2>Ladders &amp; Mouse Tails</h2>
+      <div class="online" id="online">
+        <div class="row" id="lobby">
+          <span class="label">Play online</span>
+          <button class="ghost" id="quickBtn">Find an opponent</button>
+          <button class="ghost" id="hostBtn">Create a game</button>
+          <span class="row" style="gap:6px"><input id="codeIn" maxlength="4" placeholder="CODE" aria-label="Game code" autocomplete="off"><button class="ghost" id="joinBtn">Join</button></span>
+        </div>
+        <div class="row" id="inGame" hidden>
+          <span class="label">Game code</span><span class="code" id="codeOut"></span>
+          <button class="ghost" id="copyBtn">Copy invite link</button>
+          <button class="ghost" id="leaveBtn">Leave</button>
+        </div>
+        <p class="net" id="net">Playing on this device. Find an opponent, or create a game and send friends the code.</p>
+      </div>
+      <div class="row" id="countRow">
+        <span class="label">Players</span>
+        <div class="seg" id="countSeg">
+          <button data-n="1" aria-pressed="false">1</button>
+          <button data-n="2" aria-pressed="true">2</button>
+          <button data-n="3" aria-pressed="false">3</button>
+          <button data-n="4" aria-pressed="false">4</button>
+        </div>
+        <button class="ghost" id="newBtn">New game</button>
+      </div>
+      <div class="row">
+        <span class="label">Sound</span>
+        <div class="seg">
+          <button class="snd" id="musicBtn" aria-pressed="false">♪ Play the March</button>
+          <button class="snd" id="sfxBtn" aria-pressed="true">Sound effects on</button>
+        </div>
+      </div>
+      <p class="status" id="status" aria-live="polite"></p>
+      <ul class="players" id="players"></ul>
+      <ul class="legend" id="legend"></ul>
+    </div>
+  </section>
+</div>
+
+<script>
+(function(){
+"use strict";
+const NS="http://www.w3.org/2000/svg";
+const X0=119, Y0=128, C=101.6;
+function cell(n){ const r=Math.floor((n-1)/10); let c=(n-1)%10; if(r%2) c=9-c; return {c, row:9-r}; }
+function center(n){ const {c,row}=cell(n); return [X0+C*(c+.5), Y0+C*(row+.5)]; }
+
+/* Ladders and tails traced from the artwork itself */
+const LADDERS=[
+  {from:3,  to:24, foot:[378,1116], top:[452,882]},
+  {from:40, to:59, foot:[176,790],  top:[229,548]},
+  {from:46, to:65, foot:[679,650],  top:[586,450]},
+  {from:68, to:89, foot:[884,470],  top:[974,314]}
+];
+const TAILS=[
+  {from:82, to:39, head:[262,352], tip:[322,806],
+   path:[[244,328],[269,368],[279,403],[264,428],[239,458],[229,498],[229,538],[244,578],[279,618],[304,658],[299,703],[279,738],[269,778],[279,813],[314,818]]},
+  {from:74, to:52, head:[764,418], tip:[940,612],
+   path:[[770,400],[745,425],[738,460],[755,490],[795,500],[830,510],[845,540],[855,570],[880,580],[920,595],[940,615]]},
+  {from:31, to:6,  head:[1032,858], tip:[662,1054],
+   path:[[1050,850],[1010,845],[970,860],[950,890],[940,930],[930,965],[900,995],[850,1010],[790,1022],[730,1015],[680,1010],[655,1025],[650,1050],[665,1060]]}
+];
+const JUMP={}, ROUTE={};
+LADDERS.forEach(l=>{ JUMP[l.from]=l.to; ROUTE[l.from]=[center(l.from),l.foot,l.top,center(l.to)]; });
+TAILS.forEach(t=>{ JUMP[t.from]=t.to; ROUTE[t.from]=[center(t.from),...t.path,center(t.to)]; });
+
+/* numbers */
+const el=(tag,attrs,html)=>{ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(html!=null) e.innerHTML=html; return e; };
+const nums=document.getElementById("nums");
+for(let n=1;n<=100;n++){
+  const {c,row}=cell(n), right=X0+C*(c+1), top=Y0+C*row;
+  if(n===100) nums.appendChild(el("text",{x:X0+C/2, y:top+31, "text-anchor":"middle","font-size":28,"font-weight":900, fill:"#f6d67a"},"100"));
+  else nums.appendChild(el("text",{x:right-9, y:top+30, "text-anchor":"end","font-size":27,"font-weight":700, fill:"#7c1a1e", stroke:"#fdf3e3","stroke-width":5,"paint-order":"stroke","stroke-linejoin":"round"},String(n)));
+}
+
+/* start / end markers */
+const marks=document.getElementById("marks");
+function startDisc([x,y],dest,up){
+  const fill=up?"#2f8a46":"#d42a3a", ring=up?"#bfe8c6":"#ffc2cb";
+  const arrow=up?"M0 -21 L7 -13 L-7 -13Z":"M0 21 L7 13 L-7 13Z";
+  return `<g transform="translate(${x} ${y})" filter="url(#sh)">
+    <circle r="22" fill="${fill}" stroke="#fff" stroke-width="3.5"/>
+    <circle r="16.5" fill="none" stroke="${ring}" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <path d="${arrow}" fill="#f6d67a" stroke="#fff" stroke-width="1"/>
+    <text y="${up?8:3}" text-anchor="middle" font-size="16" font-weight="900" fill="#fff">${dest}</text></g>`;
+}
+function endRing([x,y],up){
+  const col=up?"#e0ad45":"#e9798c";
+  return `<g transform="translate(${x} ${y})">
+    <circle r="27" fill="${up?"rgba(246,214,122,.28)":"rgba(244,142,160,.22)"}" stroke="${col}" stroke-width="3.5" stroke-dasharray="6 5"/>
+    <circle r="4" fill="${col}"/></g>`;
+}
+let M="";
+LADDERS.forEach(l=>M+=endRing(l.top,true));
+TAILS.forEach(t=>M+=endRing(t.tip,false));
+LADDERS.forEach(l=>M+=startDisc(l.foot,l.to,true));
+TAILS.forEach(t=>M+=startDisc(t.head,t.to,false));
+
+
+/* legend */
+document.getElementById("legend").innerHTML=`
+  <li>Land at the foot of a ladder to climb it: ${LADDERS.map(l=>`${l.from} → ${l.to}`).join(", ")}.</li>
+  <li>Land where a mouse’s tail begins to slide down to its curled tip: ${TAILS.map(t=>`${t.from} → ${t.to}`).join(", ")}.</li>
+  <li>Land exactly on 100 to win; a roll that overshoots means you stay put.</li>`;
+
+/* ================= sound ================= */
+const Snd=(()=>{
+  let ctx=null, master, music, sfx, rev, sfxOn=true, musicOn=false, timer=null, loopStart=0, idx=0, noiseBuf=null;
+  const BPM=120, SPB=60/BPM, LOOP=32;
+  const NN={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  const hz=s=>{ const m=s.match(/^([A-G])(#|b)?(-?\d)$/); const midi=12*(+m[3]+1)+NN[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0); return 440*Math.pow(2,(midi-69)/12); };
+  function init(){
+    if(ctx) return;
+    try{ if(navigator.audioSession) navigator.audioSession.type="playback"; }catch(e){}
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    master=ctx.createGain(); master.gain.value=.9; master.connect(ctx.destination);
+    music=ctx.createGain(); music.gain.value=0; music.connect(master);
+    sfx=ctx.createGain(); sfx.gain.value=.55; sfx.connect(master);
+    const len=Math.floor(ctx.sampleRate*1.8), buf=ctx.createBuffer(2,len,ctx.sampleRate);
+    for(let c=0;c<2;c++){ const d=buf.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2); }
+    rev=ctx.createConvolver(); rev.buffer=buf; const rg=ctx.createGain(); rg.gain.value=.25; rev.connect(rg); rg.connect(master);
+    noiseBuf=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate); const nd=noiseBuf.getChannelData(0); for(let i=0;i<nd.length;i++) nd[i]=Math.random()*2-1;
+  }
+  function out(node,dest,wet=.6){ node.connect(dest); const w=ctx.createGain(); w.gain.value=wet; node.connect(w); w.connect(rev); }
+  function brass(t,f,d,v,dest){
+    const g=ctx.createGain(), lp=ctx.createBiquadFilter(); lp.type="lowpass"; lp.Q.value=2;
+    lp.frequency.setValueAtTime(500,t); lp.frequency.linearRampToValueAtTime(900+2400*v,t+.03); lp.frequency.exponentialRampToValueAtTime(1100,t+Math.max(.08,d));
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.22*v,t+.02); g.gain.setValueAtTime(.17*v,t+Math.max(.03,d*.6)); g.gain.exponentialRampToValueAtTime(.0005,t+d+.09);
+    for(const det of [-5,5]){ const o=ctx.createOscillator(); o.type="sawtooth"; o.frequency.value=f; o.detune.value=det; o.connect(lp); o.start(t); o.stop(t+d+.12); }
+    lp.connect(g); out(g,dest,.5);
+  }
+  function bell(t,f,d,v,dest){
+    const g=ctx.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.2*v,t+.005); g.gain.exponentialRampToValueAtTime(.0005,t+d);
+    [[1,1],[4,.18],[2.76,.08]].forEach(([m,a])=>{ const o=ctx.createOscillator(), og=ctx.createGain(); o.type="sine"; o.frequency.value=f*m; og.gain.value=a; o.connect(og); og.connect(g); o.start(t); o.stop(t+d); });
+    out(g,dest,.9);
+  }
+  function pluck(t,f,v,dest){
+    const o=ctx.createOscillator(), g=ctx.createGain(); o.type="triangle"; o.frequency.value=f;
+    g.gain.setValueAtTime(.32*v,t); g.gain.exponentialRampToValueAtTime(.0005,t+.3); o.connect(g); o.start(t); o.stop(t+.32); out(g,dest,.3);
+  }
+  function noise(t,d,v,dest,lo=1500,hi=9000){
+    const s=ctx.createBufferSource(); s.buffer=noiseBuf; const bp=ctx.createBiquadFilter(); bp.type="bandpass"; bp.frequency.value=(lo+hi)/2; bp.Q.value=.8;
+    const hp=ctx.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=lo;
+    const g=ctx.createGain(); g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0005,t+d);
+    s.connect(hp); hp.connect(bp); bp.connect(g); s.start(t,Math.random()*.5); s.stop(t+d+.02); out(g,dest,.2);
+  }
+  /* Tchaikovsky, The Nutcracker Op. 71, March, as a light piano reduction (onset in 1/8 beats, MIDI pitch, length) */
+  const MARCH=[0,67,1,0,71,1,0,74,1,4,67,1,4,71,1,4,74,1,5.33,67,1,5.33,71,1,5.33,74,1,6.67,67,1.33,6.67,71,1,6.67,74,1.33,8,64,1,8,67,1,8,71,1,8,76,1,12,64,1,12,67,1,12,71,1,12,76,1,16,59,1,16,62,1,16,66,1,16,71,1,16,78,1,20,67,1,20,71,1,20,74,1,24,64,7,24,67,7,24,71,7,24,76,7,32,67,1,32,71,1,32,74,1,36,67,1,36,71,1,36,74,1,37.33,67,1,37.33,71,1,37.33,74,1,38.67,67,1.33,38.67,71,1,38.67,74,1.33,40,64,1,40,67,1,40,71,1,40,76,1,44,64,1,44,67,1,44,71,1,44,76,1,48,59,1,48,62,1,48,66,1,48,71,1,48,78,1,52,67,1,52,71,1,52,74,1,56,64,5,56,67,5,56,71,5,56,76,5,63,64,29,64,33,32,64,45,1,64,72,1,66,44,128,67,74,53,68,45,18,68,72,1,70,47,20,71,71,9,72,48,1,72,69,1,74,49,1,75,67,1,76,38,128,76,50,1,76,66,1,78,42,1,79,62,41,80,31,1,80,43,4,80,71,1,82,42,1,83,72,29,84,43,26,84,71,1,86,45,10,87,69,1,88,46,1,88,67,1,90,47,10,91,66,5,92,36,1,92,48,10,92,64,1,94,40,14,95,67,1,96,33,96,96,45,1,96,66,1,98,34,384,98,46,112,99,64,9,100,35,108,100,47,1,100,63,1,102,36,1,102,48,14,103,69,1,104,37,384,104,49,1,104,67,1,106,39,238,106,51,1,107,66,13,108,40,1,108,52,1,108,64,1,110,43,246,110,55,1,111,71,4,112,45,1,112,57,1,112,72,1,114,47,1,114,59,1,115,71,13,116,48,84,116,60,152,116,69,1,118,49,1,118,61,1,119,67,1,120,50,1,120,62,4,120,66,1,120,69,1,120,74,1,123,81,128,123,83,1,123,84,1,123,85,1,124,62,20,124,66,1,124,69,1,124,74,1,124,86,252,128,67,1,128,71,1,128,74,1,132,67,1,132,71,1,132,74,1,133.33,67,1,133.33,71,1,133.33,74,1,134.67,67,1.33,134.67,71,1,134.67,74,1.33,136,64,1,136,67,1,136,71,1,136,76,1,140,64,1,140,67,1,140,71,1,140,76,1,144,59,1,144,62,1,144,66,1,144,71,1,144,78,1,148,67,1,148,71,1,148,74,1,152,64,7,152,67,7,152,71,7,152,76,7,160,67,1,160,71,1,160,74,1,164,67,1,164,71,1,164,74,1,165.33,67,1,165.33,71,1,165.33,74,1,166.67,67,1.33,166.67,71,1,166.67,74,1.33,168,64,1,168,67,1,168,71,1,168,76,1,172,64,1,172,67,1,172,71,1,172,76,1,176,59,1,176,62,1,176,66,1,176,71,1,176,78,1,180,67,1,180,71,1,180,74,1,184,64,5,184,67,5,184,71,5,184,76,5,191,64,73,192,33,36,192,45,1,192,72,1,194,44,256,195,74,13,196,45,32,196,72,1,198,47,10,199,71,17,200,48,1,200,69,1,202,49,1,203,67,1,204,38,18,204,50,1,204,66,1,206,36,1,206,48,8,207,69,1,208,35,18,208,47,1,208,74,1,210,46,1,211,76,13,212,47,14,212,74,1,214,48,10,215,72,13,216,50,1,216,71,1,218,51,1,219,69,1,220,40,1,220,52,1,220,67,1,222,38,10,222,50,1,223,71,29,224,36,1,224,48,6,224,76,1,226,35,10,226,47,1,227,74,9,228,33,220,228,45,1,228,72,1,230,48,4,231,76,4,232,38,228,232,50,1,232,78,1,234,36,1,234,48,106,235,76,9,236,35,112,236,47,1,236,74,1,238,50,1,239,78,4,240,40,1,240,52,1,240,79,1,242,55,94,243,78,4,244,45,1,244,57,1,244,76,1,246,46,226,246,58,1,247,78,4,248,47,1,248,59,1,248,75,44,251,78,33,251,79,1,251,81,256,251,82,32,252,59,1,252,63,4,252,66,1,252,71,1,252,83,1,256,63,4,256,66,1,256,71,1,260,63,1,260,66,1,260,71,1,261.33,63,1,261.33,66,1,261.33,71,1,262.67,63,1.33,262.67,66,1,262.67,71,1,264,64,1,264,67,1,264,71,1,268,60,1,268,64,1,268,67,1,268,69,1,272,57,1,272,60,4,272,64,1,272,67,1,276,54,1,276,57,1,276,60,1,276,64,1,280,54,64,283,82,1,284,78,4,284,83,1,288,71,1,288,78,24,288,79,1,292,71,1,292,75,16,292,76,16,296,64,1,296,71,1,296,72,1,300,64,1,300,68,768,300,69,32,304,66,1,304,71,1,304,72,1,308,72,1,308,75,8,308,76,1,312,71,1,312,77,1,312,78,64,316,75,700,316,82,703,316,83,1,320,63,4,320,66,1,320,71,1,324,63,1,324,66,1,324,71,1,325.33,63,1,325.33,66,1,325.33,71,1,326.67,63,1.33,326.67,66,1,326.67,71,1,328,64,1,328,67,1,328,71,1,332,60,1,332,64,1,332,67,1,332,69,1,336,45,1,336,52,1,336,55,1,336,60,38,340,42,1,340,48,24,340,52,1,340,57,1,344,39,146,344,47,1,344,54,28,348,35,136,348,42,1,352,40,1,352,47,1,356,43,24,356,52,1,360,45,1,360,52,1,364,48,10,364,52,1,368,50,1,368,57,1,372,50,1,372,54,10,372,57,1,374,48,82,374,60,6,376,47,1,376,59,1,376,78,24,376,85,1,376,86,1,378,45,1,378,57,1,380,43,4,380,55,1,380,57,1,380,60,120,380,62,4,382,42,1,382,54,238,384,43,80,384,55,1,384,62,16,384,67,4,384,71,1,384,74,4,388,67,1,388,71,1,388,74,1,389.33,67,1,389.33,71,1,389.33,74,1,390.67,67,1.33,390.67,71,1,390.67,74,1.33,392,64,1,392,67,1,392,71,1,392,76,1,396,64,1,396,67,1,396,71,1,396,76,1,400,59,1,400,62,1,400,66,1,400,71,1,400,78,1,404,67,1,404,71,1,404,74,1,408,64,7,408,67,7,408,71,7,408,76,7,416,67,1,416,71,1,416,74,1,420,67,1,420,71,1,420,74,1,421.33,67,1,421.33,71,1,421.33,74,1,422.67,67,1.33,422.67,71,1,422.67,74,1.33,424,64,1,424,67,1,424,71,1,424,76,1,428,64,1,428,67,1,428,71,1,428,76,1,432,59,1,432,62,1,432,66,1,432,71,1,432,78,1,436,67,1,436,71,1,436,74,1,440,64,5,440,67,5,440,71,5,440,76,5,447,64,29,448,33,32,448,45,1,448,72,1,450,44,128,451,74,53,452,45,18,452,72,1,454,47,20,455,71,9,456,48,1,456,69,1,458,49,1,459,67,1,460,38,128,460,50,1,460,66,1,462,42,1,463,62,41,464,31,1,464,43,4,464,71,1,466,42,1,467,72,29,468,43,26,468,71,1,470,45,10,471,69,1,472,46,1,472,67,1,474,47,10,475,66,5,476,36,1,476,48,10,476,64,1,478,40,14,479,67,1,480,33,96,480,45,1,480,66,1,482,34,384,482,46,112,483,64,9,484,35,108,484,47,1,484,63,1,486,36,1,486,48,14,487,69,1,488,37,384,488,49,1,488,67,1,490,39,384,490,51,1,491,66,13,492,40,1,492,52,1,492,64,1,494,43,138,494,55,1,495,71,4,496,45,1,496,57,1,496,72,1,498,47,1,498,59,1,499,71,13,500,48,84,500,60,160,500,69,1,502,49,1,502,61,1,503,67,1,504,50,1,504,62,4,504,66,1,504,69,1,504,74,1,507,81,384,507,83,1,507,84,1,507,85,1,508,62,20,508,66,1,508,69,1,508,74,1,508,86,127,512,67,1,512,71,1,512,74,1,516,67,1,516,71,1,516,74,1,517.33,67,1,517.33,71,1,517.33,74,1,518.67,67,1.33,518.67,71,1,518.67,74,1.33,520,64,1,520,67,1,520,71,1,520,76,1,524,64,1,524,67,1,524,71,1,524,76,1,528,59,1,528,62,1,528,66,1,528,71,1,528,78,1,532,67,1,532,71,1,532,74,1,536,64,7,536,67,7,536,71,7,536,76,7,544,67,1,544,71,1,544,74,1,548,67,1,548,71,1,548,74,1,549.33,67,1,549.33,71,1,549.33,74,1,550.67,67,1.33,550.67,71,1,550.67,74,1.33,552,64,1,552,67,1,552,71,1,552,76,1,556,64,1,556,67,1,556,71,1,556,76,1,560,59,1,560,62,1,560,66,1,560,71,1,560,78,1,564,67,1,564,71,1,564,74,1,568,64,5,568,67,5,568,71,5,568,76,5,575,64,65,576,33,36,576,45,1,576,72,1,578,44,256,579,74,13,580,45,32,580,72,1,582,47,10,583,71,17,584,48,1,584,69,1,586,49,1,587,67,1,588,38,18,588,50,1,588,66,1,590,36,1,590,48,8,591,69,1,592,35,18,592,47,1,592,74,1,594,46,1,595,76,13,596,47,14,596,74,1,598,48,10,599,72,13,600,50,1,600,71,1,602,51,1,603,69,1,604,40,1,604,52,1,604,67,1,606,38,10,606,50,1,607,71,25,608,36,1,608,48,6,608,76,1,610,35,14,610,47,1,611,74,9,612,33,220,612,45,1,612,72,1,614,48,226,615,76,4,616,38,14,616,50,1,616,78,1,618,52,1,619,76,9,620,54,42,620,74,1,622,50,1,623,78,4,624,35,244,624,47,1,624,74,8,624,79,1,626,47,212,627,78,4,628,45,1,628,72,1,628,76,148,630,38,214,630,50,1,631,78,153,632,43,136,632,71,1,632,74,4,632,79,1,635,86,1,635,88,1,635,90,1,636,67,136,636,71,1,636,74,1,640,64,11,642,52,1,642,55,1,642,59,1,644,52,1,644,55,1,644,59,1,646,52,1,646,55,1,646,59,1,648,52,1,648,55,1,648,59,1,650,52,1,650,55,1,650,59,1,652,62,3,654,52,1,654,56,1,654,59,1,656,61,3,658,52,1,658,57,1,660,60,3,662,52,1,662,54,6,662,57,1,664,59,7,666,52,1,666,55,1,668,52,1,668,54,2,668,57,1,670,52,1,670,54,22,670,57,1,672,52,7,674,40,1,674,45,1,676,40,1,676,45,1,678,40,1,678,45,1,680,55,3,682,52,1,684,56,3,684,62,3,686,52,1,688,57,3,688,61,3,690,52,1,692,54,3,692,60,3,694,52,1,696,52,1,696,55,1,696,59,1,698,52,1,698,57,1,698,59,1,700,52,1,700,55,1,700,59,1,704,64,11,706,52,1,706,55,1,706,59,1,708,52,1,708,55,1,708,59,1,710,52,1,710,55,1,710,59,1,712,52,1,712,55,1,712,59,1,714,52,1,714,55,1,714,59,1,716,62,3,718,52,1,718,56,1,718,59,1,720,61,3,722,52,1,722,57,1,724,60,3,726,52,1,726,54,6,726,57,1,728,59,7,730,52,1,730,55,1,732,52,1,732,54,2,732,57,1,734,52,1,734,54,22,734,57,1,736,52,7,738,40,1,738,45,1,740,40,1,740,45,1,742,40,1,742,45,1,744,55,3,746,52,1,748,56,3,748,62,3,750,52,1,752,57,3,752,61,3,754,52,1,756,54,3,756,60,3,758,52,1,760,52,1,760,55,1,760,59,1,762,52,1,762,57,1,762,59,1,764,52,1,764,55,1,764,59,1,768,43,80,768,50,1,768,59,1,768,71,1,768,74,1,772,67,1,772,71,1,772,74,1,773.33,67,1,773.33,71,1,773.33,74,1,774.67,67,1.33,774.67,71,1,774.67,74,1.33,776,64,1,776,67,1,776,71,1,776,76,1,780,64,1,780,67,1,780,71,1,780,76,1,784,59,1,784,62,1,784,66,1,784,71,1,784,78,1,788,67,1,788,71,1,788,74,1,792,64,7,792,67,7,792,71,7,792,76,7,800,67,1,800,71,1,800,74,1,804,67,1,804,71,1,804,74,1,805.33,67,1,805.33,71,1,805.33,74,1,806.67,67,1.33,806.67,71,1,806.67,74,1.33,808,64,1,808,67,1,808,71,1,808,76,1,812,64,1,812,67,1,812,71,1,812,76,1,816,59,1,816,62,1,816,66,1,816,71,1,816,78,1,820,67,1,820,71,1,820,74,1,824,64,5,824,67,5,824,71,5,824,76,5,831,64,29,832,33,32,832,45,1,832,72,1,834,44,128,835,74,53,836,45,18,836,72,1,838,47,20,839,71,9,840,48,1,840,69,1,842,49,1,843,67,1,844,38,128,844,50,1,844,66,1,846,42,1,847,62,41,848,31,1,848,43,4,848,71,1,850,42,1,851,72,29,852,43,26,852,71,1,854,45,10,855,69,1,856,46,1,856,67,1,858,47,10,859,66,5,860,36,1,860,48,10,860,64,1,862,40,14,863,67,1,864,33,96,864,45,1,864,66,1,866,34,384,866,46,112,867,64,9,868,35,108,868,47,1,868,63,1,870,36,1,870,48,14,871,69,1,872,37,384,872,49,1,872,67,1,874,39,238,874,51,1,875,66,13,876,40,1,876,52,1,876,64,1,878,43,246,878,55,1,879,71,4,880,45,1,880,57,1,880,72,1,882,47,1,882,59,1,883,71,13,884,48,84,884,60,152,884,69,1,886,49,1,886,61,1,887,67,1,888,50,1,888,62,4,888,66,1,888,69,1,888,74,1,891,81,128,891,83,1,891,84,1,891,85,1,892,62,20,892,66,1,892,69,1,892,74,1,892,86,252,896,67,1,896,71,1,896,74,1,900,67,1,900,71,1,900,74,1,901.33,67,1,901.33,71,1,901.33,74,1,902.67,67,1.33,902.67,71,1,902.67,74,1.33,904,64,1,904,67,1,904,71,1,904,76,1,908,64,1,908,67,1,908,71,1,908,76,1,912,59,1,912,62,1,912,66,1,912,71,1,912,78,1,916,67,1,916,71,1,916,74,1,920,64,7,920,67,7,920,71,7,920,76,7,928,67,1,928,71,1,928,74,1,932,67,1,932,71,1,932,74,1,933.33,67,1,933.33,71,1,933.33,74,1,934.67,67,1.33,934.67,71,1,934.67,74,1.33,936,64,1,936,67,1,936,71,1,936,76,1,940,64,1,940,67,1,940,71,1,940,76,1,944,59,1,944,62,1,944,66,1,944,71,1,944,78,1,948,67,1,948,71,1,948,74,1,952,64,5,952,67,5,952,71,5,952,76,5,959,64,73,960,33,36,960,45,1,960,72,1,962,44,256,963,74,13,964,45,32,964,72,1,966,47,10,967,71,17,968,48,1,968,69,1,970,49,1,971,67,1,972,38,18,972,50,1,972,66,1,974,36,1,974,48,8,975,69,1,976,35,18,976,47,1,976,74,1,978,46,1,979,76,13,980,47,14,980,74,1,982,48,10,983,72,13,984,50,1,984,71,1,986,51,1,987,69,1,988,40,1,988,52,1,988,67,1,990,38,10,990,50,1,991,71,29,992,36,1,992,48,6,992,76,1,994,35,10,994,47,1,995,74,9,996,33,220,996,45,1,996,72,1,998,48,4,999,76,4,1000,38,228,1000,50,1,1000,78,1,1002,36,1,1002,48,106,1003,76,9,1004,35,112,1004,47,1,1004,74,1,1006,50,1,1007,78,4,1008,40,1,1008,52,1,1008,79,1,1010,55,94,1011,78,4,1012,45,1,1012,57,1,1012,76,1,1014,46,226,1014,58,1,1015,78,4,1016,47,1,1016,59,1,1016,75,44,1019,78,33,1019,79,1,1019,81,256,1019,82,32,1020,59,1,1020,63,4,1020,66,1,1020,71,1,1020,83,1,1024,63,4,1024,66,1,1024,71,1,1028,63,1,1028,66,1,1028,71,1,1029.33,63,1,1029.33,66,1,1029.33,71,1,1030.67,63,1.33,1030.67,66,1,1030.67,71,1,1032,64,1,1032,67,1,1032,71,1,1036,60,1,1036,64,1,1036,67,1,1036,69,1,1040,57,1,1040,60,4,1040,64,1,1040,67,1,1044,54,1,1044,57,1,1044,60,1,1044,64,1,1048,54,64,1051,82,1,1052,78,4,1052,83,1,1056,71,1,1056,78,24,1056,79,1,1060,71,1,1060,75,16,1060,76,16,1064,64,1,1064,71,1,1064,72,1,1068,64,1,1068,69,32,1072,66,1,1072,71,1,1072,72,1,1076,72,1,1076,75,8,1076,76,1,1080,71,1,1080,77,1,1080,78,64,1084,83,1,1088,63,4,1088,66,1,1088,71,1,1092,63,1,1092,66,1,1092,71,1,1093.33,63,1,1093.33,66,1,1093.33,71,1,1094.67,63,1.33,1094.67,66,1,1094.67,71,1,1096,64,1,1096,67,1,1096,71,1,1100,60,1,1100,64,1,1100,67,1,1100,69,1,1104,45,1,1104,52,1,1104,55,1,1104,60,38,1108,42,1,1108,48,24,1108,52,1,1108,57,1,1112,39,146,1112,47,1,1112,54,28,1116,35,136,1116,42,1,1120,40,1,1120,47,1,1124,43,24,1124,52,1,1128,45,1,1128,52,1,1132,48,10,1132,52,1,1136,50,1,1136,57,1,1140,50,1,1140,54,10,1140,57,1,1142,48,82,1142,60,6,1144,47,1,1144,59,1,1144,78,24,1144,85,1,1144,86,1,1146,45,1,1146,57,1,1148,43,4,1148,55,1,1148,57,1,1148,60,120,1148,62,4,1150,42,1,1150,54,238,1152,43,80,1152,55,1,1152,62,16,1152,67,4,1152,71,1,1152,74,4,1156,67,1,1156,71,1,1156,74,1,1157.33,67,1,1157.33,71,1,1157.33,74,1,1158.67,67,1.33,1158.67,71,1,1158.67,74,1.33,1160,64,1,1160,67,1,1160,71,1,1160,76,1,1164,64,1,1164,67,1,1164,71,1,1164,76,1,1168,59,1,1168,62,1,1168,66,1,1168,71,1,1168,78,1,1172,67,1,1172,71,1,1172,74,1,1176,64,7,1176,67,7,1176,71,7,1176,76,7,1184,67,1,1184,71,1,1184,74,1,1188,67,1,1188,71,1,1188,74,1,1189.33,67,1,1189.33,71,1,1189.33,74,1,1190.67,67,1.33,1190.67,71,1,1190.67,74,1.33,1192,64,1,1192,67,1,1192,71,1,1192,76,1,1196,64,1,1196,67,1,1196,71,1,1196,76,1,1200,59,1,1200,62,1,1200,66,1,1200,71,1,1200,78,1,1204,67,1,1204,71,1,1204,74,1,1208,64,5,1208,67,5,1208,71,5,1208,76,5,1215,64,29,1216,33,32,1216,45,1,1216,72,1,1218,44,128,1219,74,53,1220,45,18,1220,72,1,1222,47,20,1223,71,9,1224,48,1,1224,69,1,1226,49,1,1227,67,1,1228,38,128,1228,50,1,1228,66,1,1230,42,1,1231,62,41,1232,31,1,1232,43,4,1232,71,1,1234,42,1,1235,72,29,1236,43,26,1236,71,1,1238,45,10,1239,69,1,1240,46,1,1240,67,1,1242,47,10,1243,66,5,1244,36,1,1244,48,10,1244,64,1,1246,40,14,1247,67,1,1248,33,96,1248,45,1,1248,66,1,1250,46,112,1251,64,9,1252,35,108,1252,47,1,1252,63,1,1254,36,1,1254,48,14,1255,69,1,1256,49,1,1256,67,1,1258,51,1,1259,66,13,1260,40,1,1260,52,1,1260,64,1,1262,43,138,1262,55,1,1263,71,4,1264,45,1,1264,57,1,1264,72,1,1266,47,1,1266,59,1,1267,71,13,1268,48,84,1268,69,1,1270,49,1,1270,61,1,1271,67,1,1272,50,1,1272,62,4,1272,66,1,1272,69,1,1272,74,1,1275,83,1,1275,84,1,1275,85,1,1276,62,1,1276,66,1,1276,69,1,1276,74,1,1276,78,20,1276,86,1,1280,67,1,1280,71,1,1280,74,1,1284,67,1,1284,71,1,1284,74,1,1285.33,67,1,1285.33,71,1,1285.33,74,1,1286.67,67,1.33,1286.67,71,1,1286.67,74,1.33,1288,64,1,1288,67,1,1288,71,1,1288,76,1,1292,64,1,1292,67,1,1292,71,1,1292,76,1,1296,59,1,1296,62,1,1296,66,1,1296,71,1,1296,78,1,1300,67,1,1300,71,1,1300,74,1,1304,64,7,1304,67,7,1304,71,7,1304,76,7,1312,67,1,1312,71,1,1312,74,1,1316,67,1,1316,71,1,1316,74,1,1317.33,67,1,1317.33,71,1,1317.33,74,1,1318.67,67,1.33,1318.67,71,1,1318.67,74,1.33,1320,64,1,1320,67,1,1320,71,1,1320,76,1,1324,64,1,1324,67,1,1324,71,1,1324,76,1,1328,59,1,1328,62,1,1328,66,1,1328,71,1,1328,78,1,1332,67,1,1332,71,1,1332,74,1,1336,64,5,1336,67,5,1336,71,5,1336,76,5,1344,33,36,1344,45,1,1344,72,1,1347,74,13,1348,45,32,1348,72,1,1350,47,10,1351,71,17,1352,48,1,1352,69,1,1354,49,1,1355,67,1,1356,38,18,1356,50,1,1356,66,1,1358,36,1,1358,48,8,1359,69,1,1360,35,18,1360,47,1,1360,74,1,1362,46,1,1363,76,13,1364,47,14,1364,74,1,1366,48,10,1367,72,13,1368,50,1,1368,71,1,1370,51,1,1371,69,1,1372,40,1,1372,52,1,1372,67,1,1374,38,10,1374,50,1,1375,71,25,1376,36,1,1376,48,6,1376,76,1,1378,35,14,1378,47,1,1379,74,9,1380,45,1,1380,72,1,1383,76,4,1384,38,14,1384,50,1,1384,78,1,1386,52,1,1387,76,9,1388,74,1,1390,50,1,1391,78,4,1392,47,1,1392,74,8,1392,79,1,1395,78,4,1396,45,1,1396,72,1,1398,38,6,1398,50,1,1400,43,4,1400,55,1,1400,71,1,1400,79,1,1404,31,1,1404,59,1];
+  const U=60/104/8, LEN=1405+16;
+  let wave=null;
+  function piano(t,m,dur,vel,dest){
+    if(!wave){ const re=new Float32Array([0,1,.42,.2,.11,.06,.035,.02,.01]); wave=ctx.createPeriodicWave(re,new Float32Array(re.length)); }
+    const f=440*Math.pow(2,(m-69)/12), decay=m>76?.45:m>64?.8:m>52?1.2:1.6;
+    const rel=t+Math.max(dur,.08), knee=t+.1;
+    const g=ctx.createGain(), lp=ctx.createBiquadFilter(); lp.type="lowpass";
+    lp.frequency.setValueAtTime(Math.min(11000,f*9),t); lp.frequency.exponentialRampToValueAtTime(Math.max(f*2.5,700),t+.5);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.26*vel,t+.004);
+    if(rel>knee){ g.gain.exponentialRampToValueAtTime(.11*vel,knee); g.gain.exponentialRampToValueAtTime(Math.max(.0006,.11*vel*Math.exp(-(rel-knee)/decay)),rel); }
+    else g.gain.exponentialRampToValueAtTime(.11*vel,rel);
+    g.gain.exponentialRampToValueAtTime(.0001,rel+.18);
+    for(const det of [-3,3]){ const o=ctx.createOscillator(); o.setPeriodicWave(wave); o.frequency.value=f; o.detune.value=det; o.connect(lp); o.start(t); o.stop(rel+.22); }
+    lp.connect(g); out(g,dest,.35);
+  }
+  function tick(){
+    const ahead=ctx.currentTime+.25;
+    while(true){
+      if(idx>=MARCH.length){ idx=0; loopStart+=LEN*U; }
+      const t=loopStart+MARCH[idx]*U; if(t>ahead) break;
+      const m=MARCH[idx+1], d=MARCH[idx+2]*U*.92;
+      if(t>=ctx.currentTime-.02) piano(t,m,d,m>=72?1:m>=60?.8:m>=48?.55:.5,music);
+      idx+=3;
+    }
+  }
+  function startMusic(){ wake(); musicOn=true; music.gain.cancelScheduledValues(ctx.currentTime); music.gain.setTargetAtTime(.6,ctx.currentTime,.1);
+    if(!timer){ loopStart=ctx.currentTime+.1; idx=0; timer=setInterval(tick,40); } }
+  function stopMusic(){ musicOn=false; if(!ctx) return; music.gain.setTargetAtTime(0,ctx.currentTime,.08); setTimeout(()=>{ if(!musicOn&&timer){ clearInterval(timer); timer=null; } },400); }
+  function wake(){
+    init();
+    if(ctx.state!=="running") ctx.resume();
+    try{ const s=ctx.createBufferSource(); s.buffer=ctx.createBuffer(1,1,22050); s.connect(ctx.destination); s.start(0); }catch(e){}
+  }
+  const ok=()=>{ if(!sfxOn) return false; wake(); return true; };
+  return {
+    resume(){ wake(); },
+    toggleMusic(){ musicOn?stopMusic():startMusic(); return musicOn; },
+    toggleSfx(){ sfxOn=!sfxOn; return sfxOn; },
+    dice(){ if(!ok()) return; const t=ctx.currentTime; for(let i=0;i<7;i++) noise(t+i*.055+Math.random()*.02,.05,.5,sfx,2500,8000); },
+    step(){ if(!ok()) return; const t=ctx.currentTime, o=ctx.createOscillator(), g=ctx.createGain(); o.type="sine"; o.frequency.setValueAtTime(1500,t); o.frequency.exponentialRampToValueAtTime(950,t+.06); g.gain.setValueAtTime(.35,t); g.gain.exponentialRampToValueAtTime(.0005,t+.08); o.connect(g); o.start(t); o.stop(t+.1); out(g,sfx,.3); },
+    ladder(){ if(!ok()) return; const t=ctx.currentTime; ["G5","B5","D6","G6","B6","D7"].forEach((n,i)=>bell(t+i*.11,hz(n),1.3,.9,sfx)); },
+    tail(){ if(!ok()) return; const t=ctx.currentTime;
+      const q=ctx.createOscillator(), qg=ctx.createGain(); q.type="sine"; q.frequency.setValueAtTime(2300,t); q.frequency.linearRampToValueAtTime(3300,t+.08); q.frequency.linearRampToValueAtTime(2600,t+.16);
+      qg.gain.setValueAtTime(0,t); qg.gain.linearRampToValueAtTime(.18,t+.02); qg.gain.exponentialRampToValueAtTime(.0005,t+.2); q.connect(qg); q.start(t); q.stop(t+.22); out(qg,sfx,.3);
+      const o=ctx.createOscillator(), g=ctx.createGain(), lp=ctx.createBiquadFilter(); o.type="triangle"; lp.type="lowpass"; lp.frequency.value=1800;
+      o.frequency.setValueAtTime(1100,t+.2); o.frequency.exponentialRampToValueAtTime(130,t+1.4);
+      g.gain.setValueAtTime(0,t+.2); g.gain.linearRampToValueAtTime(.3,t+.26); g.gain.exponentialRampToValueAtTime(.0005,t+1.45);
+      o.connect(lp); lp.connect(g); o.start(t+.2); o.stop(t+1.5); out(g,sfx,.4); },
+    bump(){ if(!ok()) return; const t=ctx.currentTime; pluck(t,hz("D3"),1,sfx); pluck(t+.16,hz("C#3"),1,sfx); },
+    win(){ if(!ok()) return; const t=ctx.currentTime;
+      [["G4",0,.18],["G4",.2,.08],["G4",.27,.08],["G4",.34,.08],["B4",.42,.18],["D5",.62,.18],["G5",.84,1.2]].forEach(([n,s,d])=>brass(t+s,hz(n),d,1,sfx));
+      ["B4","D5"].forEach(n=>brass(t+.84,hz(n),1.2,.7,sfx));
+      ["G6","B6","D7","G7","D7","B6","G6"].forEach((n,i)=>bell(t+.9+i*.09,hz(n),1.2,.7,sfx)); }
+  };
+})();
+
+/* game */
+const COLORS=[
+  {name:"Nutcracker", c:"#c8202f", src:"/chars/nutcracker.png", h:138, ar:0.2955, face:0},
+  {name:"Sugar Plum Fairy", c:"#d6407a", src:"/chars/sugar-plum-fairy.png", h:124, ar:0.8000, face:1},
+  {name:"Toy Drummer", c:"#2f5fb8", src:"/chars/toy-drummer.png", h:118, ar:0.5727, face:1},
+  {name:"Swan Princess", c:"#a87412", src:"/chars/swan-princess.png", h:80, ar:0.8909, face:-1}
+];
+const OFF=[[-24,0],[24,0],[-8,12],[8,12]];
+(function(){ const d=document.querySelector("#poster defs");
+  d.insertAdjacentHTML("beforeend",'<filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#ffd76a" flood-opacity="1"/><feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".45"/></filter><filter id="lift" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".4"/></filter>');
+})();
+function figure(c){ const h=c.h, w=h*c.ar;
+  return `<ellipse cx="0" cy="0" rx="${(w*.36).toFixed(1)}" ry="6" fill="rgba(40,10,10,.28)"/>
+  <ellipse class="ring" cx="0" cy="0" rx="${(w*.48+6).toFixed(1)}" ry="11" fill="rgba(246,214,122,.35)" stroke="#f6d67a" stroke-width="3" stroke-dasharray="6 4" visibility="hidden"/>
+  <g class="lift"><g class="bob"><g class="flip"><image href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}" filter="url(#lift)"/></g></g></g>`; }
+const tokensG=document.getElementById("tokens"), statusEl=document.getElementById("status"),
+      playersEl=document.getElementById("players"), rollBtn=document.getElementById("rollBtn"), dieEl=document.getElementById("die");
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+dieEl.innerHTML="<i></i>".repeat(9);
+function showDie(v){ [...dieEl.children].forEach((p,i)=>p.classList.toggle("on",PIPS[v].includes(i))); dieEl.setAttribute("aria-label","Die showing "+v); }
+showDie(1);
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,30):ms));
+let count=2, players=[], turn=0, busy=false, over=false;
+function setPos(p,x,y,lift=0){
+  if(Math.abs(x-p.x)>.5) p.dir=x>p.x?1:-1;
+  p.x=x; p.y=y; const o=OFF[p.i];
+  p.el.setAttribute("transform",`translate(${(x+o[0]).toFixed(1)} ${(y+36+o[1]).toFixed(1)})`);
+  p.lift.setAttribute("transform",`translate(0 ${(-lift).toFixed(1)})`);
+  const sx=p.face===0?1:(p.dir*p.face>0?1:-1); p.flip.setAttribute("transform",`scale(${sx} 1)`);
+}
+function tween(p,x,y,ms){
+  if(reduce){ setPos(p,x,y); return Promise.resolve(); }
+  return new Promise(res=>{ const sx=p.x, sy=p.y, t0=performance.now();
+    (function f(t){ const k=Math.min(1,(t-t0)/ms), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+      setPos(p,sx+(x-sx)*e,sy+(y-sy)*e,Math.sin(Math.PI*k)*18); if(k<1) requestAnimationFrame(f); else res(); })(t0);
+  });
+}
+async function follow(p,pts,total){
+  let len=0; for(let i=1;i<pts.length;i++) len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+  for(let i=1;i<pts.length;i++){ const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+    await linear(p,pts[i][0],pts[i][1],total*d/len); }
+}
+function linear(p,x,y,ms){
+  if(reduce){ setPos(p,x,y); return Promise.resolve(); }
+  return new Promise(res=>{ const sx=p.x, sy=p.y, t0=performance.now();
+    (function f(t){ const k=Math.min(1,(t-t0)/Math.max(ms,1)); setPos(p,sx+(x-sx)*k,sy+(y-sy)*k); if(k<1) requestAnimationFrame(f); else res(); })(t0);
+  });
+}
+function renderPlayers(){
+  playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:30px;width:auto;flex:none">${p.name}<span class="pos">${p.pos||"–"}</span></li>`).join("");
+  players.forEach((p,i)=>{ const on=i===turn&&!over&&p.pos; p.ring.setAttribute("visibility",on?"visible":"hidden"); p.el.classList.toggle("active",!!on); p.el.querySelector("image").setAttribute("filter",on?"url(#glow)":"url(#lift)"); });
+  players.filter(p=>p.pos).sort((a,b)=>(a.y-b.y)||(a.i===turn?1:-1)).forEach(p=>tokensG.appendChild(p.el));
+}
+const say=h=>statusEl.innerHTML=h;
+const who=p=>`<strong style="color:${p.c}">${p.name}</strong>`;
+
+/* ---------- state ---------- */
+let mode="local", mySlot=0, code="", vacant=[], isPublic=false, pendingRoll=false;
+let chain=Promise.resolve();
+const enqueue=fn=>{ chain=chain.then(fn).catch(e=>console.error(e)); return chain; };
+const netEl=document.getElementById("net");
+const setNet=h=>netEl.innerHTML=h;
+
+function build(n,pos=[],t=0,ov=false){
+  tokensG.innerHTML=""; over=ov; turn=t; busy=false;
+  players=COLORS.slice(0,n).map((c,i)=>{
+    const g=el("g",{visibility:"hidden"},figure(c)); tokensG.appendChild(g);
+    const p={...c,i,pos:pos[i]||0,el:g,ring:g.querySelector(".ring"),lift:g.querySelector(".lift"),flip:g.querySelector(".flip"),x:0,y:0,dir:1};
+    if(p.pos>0){ const [x,y]=center(p.pos); p.x=x; p.y=y; setPos(p,x,y); g.setAttribute("visibility","visible"); }
+    return p;
+  });
+  showDie(1); renderPlayers(); refresh();
+}
+function isVacant(i){ return mode!=="local" && vacant.includes(i); }
+function liveCount(){ return players.filter((p,i)=>!isVacant(i)).length; }
+function nextSlot(s){ for(let k=1;k<=players.length;k++){ const j=(s+k)%players.length; if(!isVacant(j)) return j; } return s; }
+function waitingForOpponent(){ return mode==="online" && isPublic && liveCount()<2 && players.every(p=>p.pos===0); }
+function canRoll(){ return !busy && !over && !pendingRoll && players.length>0 && (mode==="local" || (turn===mySlot && !waitingForOpponent())); }
+function refresh(){
+  rollBtn.disabled=!canRoll();
+  if(mode==="online" && !over && !busy && players[turn]){
+    rollBtn.textContent= waitingForOpponent() ? "Waiting for an opponent…" : turn===mySlot ? "Roll the die" : `${players[turn].name}’s turn`;
+  } else rollBtn.textContent="Roll the die";
+  playersEl.querySelectorAll("li").forEach((li,i)=>{
+    if(mode==="local") return;
+    const t=document.createElement("span"); t.className="tag"+(isVacant(i)?" off":"");
+    t.textContent= isVacant(i)?"away": i===mySlot?"you":"online"; li.insertBefore(t,li.querySelector(".pos"));
+  });
+}
+function prompt0(){
+  if(over || !players[turn]) return;
+  if(waitingForOpponent()){ say(`Looking for an opponent… This usually takes a moment if someone else is looking too. You can also send a friend the code <strong>${code}</strong>.`); return; }
+  if(mode==="online" && !isPublic && liveCount()<2 && players.every(p=>p.pos===0)){ say(`Share the code <strong>${code}</strong> so up to 3 friends can join, or roll to start on your own.`); return; }
+  const p=players[turn];
+  if(mode==="online" && turn===mySlot) say(`Your turn, ${who(p)}! Roll the die.`);
+  else if(p.pos===0) say(`${who(p)}, roll to step onto the board.`);
+  else say(`${who(p)}’s turn.`);
+}
+function newGame(){ build(mode==="local"?count:players.length); prompt0(); }
+
+/* ---------- moves (the same on every device) ---------- */
+function computeMove(slot){
+  const p=players[slot], v=1+Math.floor(Math.random()*6), from=p.pos, target=from+v;
+  let to=target, dest=target, kind="walk";
+  if(target>100){ to=from; dest=from; kind="bump"; }
+  else if(JUMP[target]){ dest=JUMP[target]; kind=dest>target?"ladder":"tail"; }
+  const win=dest===100;
+  return {t:"move",slot,v,from,to,dest,kind,win,next:win?slot:nextSlot(slot)};
+}
+async function applyMove(m){
+  busy=true; refresh();
+  const p=players[m.slot]; if(!p){ busy=false; return; }
+  tokensG.appendChild(p.el);
+  dieEl.classList.remove("roll"); void dieEl.offsetWidth; dieEl.classList.add("roll");
+  Snd.dice();
+  for(let k=0;k<7;k++){ showDie(1+Math.floor(Math.random()*6)); await sleep(55); }
+  showDie(m.v); await sleep(60);
+  if(m.kind==="bump"){
+    Snd.bump();
+    say(`${who(p)} rolled ${m.v} but needs exactly ${100-m.from} to reach the crown. Staying on ${m.from}.`);
+  } else {
+    if(p.pos===0){ const [x,y]=center(1); p.x=x-80; p.y=y; setPos(p,x-80,y); p.el.setAttribute("visibility","visible"); }
+    for(let s=m.from+1;s<=m.to;s++){ p.pos=s; const [x,y]=center(s); Snd.step(); await tween(p,x,y,170); await sleep(30); }
+    let msg=`${who(p)} rolled ${m.v} and moved to ${m.to}.`;
+    if(m.kind==="ladder"||m.kind==="tail"){
+      await sleep(220);
+      m.kind==="ladder"?Snd.ladder():Snd.tail();
+      await follow(p,ROUTE[m.to],m.kind==="ladder"?800:1300);
+      msg= m.kind==="ladder"?`${who(p)} rolled ${m.v}, landed on ${m.to} and climbed the ladder to ${m.dest}!`
+                            :`${who(p)} rolled ${m.v}, landed on ${m.to} and slid down the mouse’s tail to ${m.dest}.`;
+    }
+    p.pos=m.dest; const [cx,cy]=center(m.dest); setPos(p,cx,cy);
+    if(m.win){ Snd.win(); over=true; busy=false; renderPlayers(); refresh();
+      say(`${who(p)} reached the crown on 100 and wins! Press New game to play again.`); return; }
+    say(msg);
+  }
+  await sleep(300);
+  turn=m.next; busy=false; renderPlayers(); refresh();
+  const n=players[turn];
+  statusEl.innerHTML+= (mode==="online" && turn===mySlot) ? ` <strong>Your turn!</strong>` : ` <span style="opacity:.75">Next: ${who(n)}.</span>`;
+}
+
+/* ---------- online play (the server keeps the game) ---------- */
+let ws=null, wantOnline=false, retry=0, retryTimer=null, lastMsg=0, firstSync=false;
+const tokenKey=c=>"lmt-token-"+c;
+function getToken(c){ try{ return sessionStorage.getItem(tokenKey(c)); }catch(e){ return null; } }
+function putToken(c,t){ try{ sessionStorage.setItem(tokenKey(c),t); }catch(e){} }
+function wsSend(m){ if(ws && ws.readyState===1) ws.send(JSON.stringify(m)); }
+function inviteLink(){ return location.origin+"/play/?join="+code; }
+function showInGame(){
+  document.getElementById("lobby").hidden=true; document.getElementById("inGame").hidden=false;
+  document.getElementById("countRow").hidden=true; document.getElementById("codeOut").textContent=code;
+}
+function showLobby(msg){
+  document.getElementById("lobby").hidden=false; document.getElementById("inGame").hidden=true;
+  document.getElementById("countRow").hidden=false;
+  setNet(msg||"Playing on this device. Find an opponent, or create a game and send friends the code.");
+}
+function connect(first){
+  clearTimeout(retryTimer);
+  try{ ws && ws.close(); }catch(e){}
+  const proto=location.protocol==="https:"?"wss:":"ws:";
+  ws=new WebSocket(proto+"//"+location.host+"/ws");
+  const me=ws;
+  ws.onopen=()=>{ retry=0; lastMsg=Date.now(); first(); };
+  ws.onmessage=e=>{ if(me!==ws) return; lastMsg=Date.now(); let m; try{ m=JSON.parse(e.data); }catch(err){ return; } handle(m); };
+  ws.onclose=()=>{
+    if(me!==ws || !wantOnline) return;
+    if(!code){ wantOnline=false; showLobby("Couldn’t reach the game server. Check your connection and try again."); return; }
+    const wait=Math.min(8000,600*Math.pow(1.7,retry++));
+    setNet(`Connection lost. Reconnecting to game <strong>${code}</strong>…`);
+    retryTimer=setTimeout(()=>connect(()=>wsSend({t:"join",code,token:getToken(code)})),wait);
+  };
+}
+function handle(m){
+  switch(m.t){
+    case "welcome":
+      mode="online"; mySlot=m.slot; code=m.code; isPublic=!!m.public; firstSync=true;
+      putToken(code,m.token); showInGame();
+      try{ history.replaceState(null,"","/play/?join="+code); }catch(e){}
+      break;
+    case "sync": enqueue(async()=>{
+      vacant=m.vacant||[]; isPublic=!!m.public;
+      if(firstSync || m.n!==players.length || players.some((p,i)=>p.pos!==m.pos[i])) build(m.n,m.pos,m.turn,m.over);
+      else { turn=m.turn; over=m.over; renderPlayers(); refresh(); }
+      firstSync=false; pendingRoll=false; refresh();
+      setNet(`You’re ${who(players[mySlot])} in game <strong>${code}</strong>.`);
+      prompt0();
+    }); break;
+    case "move": enqueue(async()=>{ pendingRoll=false; await applyMove(m); refresh(); }); break;
+    case "note": enqueue(async()=>{
+      const p=players[m.slot]; if(!p || m.slot===mySlot && m.text==="join") return;
+      if(m.text==="join") setNet(`${who(p)} joined. ${liveCount()} of ${isPublic?2:4} players here.`);
+      if(m.text==="left") setNet(`${who(p)} stepped away. They can rejoin with code <strong>${code}</strong>.`);
+      if(m.text==="restart") setNet(`New game started.`);
+    }); break;
+    case "nogame": wantOnline=false; code=""; showLobby(`There’s no game with the code <strong>${m.code}</strong>. Check the code with your friend.`); try{ history.replaceState(null,"","/play/"); }catch(e){} break;
+    case "full": wantOnline=false; code=""; showLobby(`Game <strong>${m.code}</strong> already has 4 players.`); break;
+  }
+}
+function goOnline(first,msg){
+  wantOnline=true; setNet(msg);
+  if(ws && ws.readyState===1) first(); else connect(first);
+}
+function createGame(){ goOnline(()=>wsSend({t:"create"}),"Setting up your game…"); }
+function quickMatch(){ goOnline(()=>wsSend({t:"quick"}),"Looking for an opponent…"); }
+function joinGame(c){
+  c=(c||"").trim().toUpperCase();
+  if(c.length!==4){ setNet("Type the 4-letter code your friend sent you."); return; }
+  goOnline(()=>wsSend({t:"join",code:c,token:getToken(c)}),"Joining game "+c+"…");
+}
+function leave(){
+  wantOnline=false; clearTimeout(retryTimer);
+  wsSend({t:"leave"}); try{ ws && ws.close(); }catch(e){} ws=null;
+  mode="local"; code=""; vacant=[]; pendingRoll=false;
+  try{ history.replaceState(null,"","/play/"); }catch(e){}
+  enqueue(async()=>{ build(count); prompt0(); showLobby(); });
+}
+// keep the connection warm and notice a silent drop
+setInterval(()=>{
+  if(!wantOnline || !ws) return;
+  if(ws.readyState===1){ wsSend({t:"ping"}); if(Date.now()-lastMsg>20000){ try{ ws.close(); }catch(e){} } }
+},5000);
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible" && wantOnline && code && (!ws || ws.readyState>1)) connect(()=>wsSend({t:"join",code,token:getToken(code)}));
+});
+
+/* ---------- controls ---------- */
+rollBtn.addEventListener("click",()=>{
+  Snd.resume();
+  if(!canRoll()) return;
+  if(mode==="online"){
+    pendingRoll=true; refresh(); wsSend({t:"roll"});
+    setTimeout(()=>{ if(pendingRoll){ pendingRoll=false; refresh(); } },3000);
+    return;
+  }
+  const mv=computeMove(turn);
+  enqueue(async()=>{ await applyMove(mv); refresh(); });
+});
+const musicBtn=document.getElementById("musicBtn"), sfxBtn=document.getElementById("sfxBtn");
+musicBtn.addEventListener("click",()=>{ const on=Snd.toggleMusic(); musicBtn.setAttribute("aria-pressed",on); musicBtn.textContent=on?"♪ Pause the March":"♪ Play the March"; });
+["touchend","pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>Snd.resume(),{passive:true}));
+sfxBtn.addEventListener("click",()=>{ const on=Snd.toggleSfx(); sfxBtn.setAttribute("aria-pressed",on); sfxBtn.textContent=on?"Sound effects on":"Sound effects off"; });
+document.getElementById("newBtn").addEventListener("click",()=>{
+  if(busy) return;
+  if(mode==="online"){
+    if(!over && mySlot!==0){ setNet("Only the player who created the game can restart it before someone wins."); return; }
+    wsSend({t:"new"}); return;
+  }
+  enqueue(async()=>{ build(count); prompt0(); });
+});
+document.getElementById("countSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b||mode!=="local") return; count=+b.dataset.n;
+  document.querySelectorAll("#countSeg button").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));
+  newGame();
+});
+document.getElementById("quickBtn").addEventListener("click",()=>quickMatch());
+document.getElementById("hostBtn").addEventListener("click",()=>createGame());
+document.getElementById("joinBtn").addEventListener("click",()=>joinGame(document.getElementById("codeIn").value));
+document.getElementById("codeIn").addEventListener("keydown",e=>{ if(e.key==="Enter") joinGame(e.target.value); });
+document.getElementById("leaveBtn").addEventListener("click",()=>leave());
+document.getElementById("copyBtn").addEventListener("click",async e=>{
+  const link=inviteLink(), b=e.currentTarget;
+  try{ if(navigator.share){ await navigator.share({title:"Ladders & Mouse Tails",text:"Join my Nutcracker game! Code "+code,url:link}); return; } }catch(err){ if(err && err.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(link); b.textContent="Link copied!"; }catch(err){ b.textContent=code; }
+  setTimeout(()=>b.textContent="Copy invite link",2000);
+});
+newGame();
+const qp=new URLSearchParams(location.search);
+if(qp.get("join")){ document.getElementById("codeIn").value=qp.get("join").toUpperCase(); joinGame(qp.get("join")); }
+else if(qp.has("quick")){ try{ history.replaceState(null,"","/play/"); }catch(e){} quickMatch(); }
+else if(qp.has("create")){ try{ history.replaceState(null,"","/play/"); }catch(e){} createGame(); }
+})();
+</script>
+</body>
+</html>
