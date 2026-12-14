@@ -72,7 +72,7 @@ function cleanName(t) {
 function makeRoom(isPublic) {
   const room = {
     code: newCode(), public: isPublic, max: isPublic ? QUICK_MAX : MAX_PLAYERS,
-    seats: [], pos: [], turn: 0, over: false, started: false, lastActive: Date.now(),
+    seats: [], pos: [], items: [], turn: 0, over: false, started: false, lastActive: Date.now(),
   };
   rooms.set(room.code, room);
   return room;
@@ -86,7 +86,7 @@ function nextSlot(room, s) {
 function snapshot(room) {
   return {
     t: "sync", code: room.code, public: room.public, n: room.seats.length,
-    pos: room.pos.slice(), turn: room.turn, over: room.over,
+    pos: room.pos.slice(), items: room.pos.map((_, i) => !!room.items[i]), turn: room.turn, over: room.over,
     vacant: room.seats.map((s, i) => (s.ws ? -1 : i)).filter(i => i >= 0),
     names: room.seats.map(s => s.name || ""),
   };
@@ -101,7 +101,7 @@ function seat(room, ws, token, name) {
   if (i < 0 && room.seats.length < room.max) {               // a brand-new seat
     i = room.seats.length;
     room.seats.push({ token: null, ws: null, name: "" });
-    room.pos.push(0);
+    room.pos.push(0); room.items.push(false);
   }
   if (i < 0) return -1;
   const s = room.seats[i];
@@ -145,6 +145,29 @@ function unseat(ws, immediate) {
   }
   ws.room = null;
 }
+
+/* items and Drosselmeyer's midnight magic (the same rules run in the page for one-phone games) */
+const HOME = [[54], [52, 69], [36, 45], [14]];   // where each character (or, for the Nutcracker, his crown) appears on the board
+const CLOCK = 22;                               // Drosselmeyer's clock: landing here strikes midnight
+function extras(pos, items, slot, kind, rnd) {
+  const r = { gains: [], lose: false, magic: null };
+  if (kind === "tail" && items[slot]) { items[slot] = false; r.lose = true; }
+  if (pos[slot] === CLOCK) {
+    const others = pos.map((p, i) => i).filter(i => i !== slot && pos[i] > 0 && pos[i] < 100);
+    if (others.length && rnd(2) === 0) {
+      const o = others[rnd(others.length)], a = pos[slot], b = pos[o];
+      pos[slot] = b; pos[o] = a;
+      r.magic = { kind: "swap", with: o, moves: [{ slot, from: a, to: b }, { slot: o, from: b, to: a }] };
+    } else {
+      const moves = [];
+      pos.forEach((p, i) => { if (p > 0 && p < 99) { const to = Math.min(99, p + 2); moves.push({ slot: i, from: p, to }); pos[i] = to; } });
+      r.magic = { kind: "grow", moves };
+    }
+  }
+  const check = new Set([slot, ...(r.magic ? r.magic.moves.map(x => x.slot) : [])]);
+  check.forEach(i => { if (!items[i] && (HOME[i] || []).includes(pos[i])) { items[i] = true; r.gains.push(i); } });
+  return r;
+}
 function roll(ws) {
   const room = ws.room; if (!room) return;
   const slot = ws.slot;
@@ -159,16 +182,18 @@ function roll(ws) {
   const win = dest === 100;
   room.pos[slot] = dest; room.started = true;
   if (win) room.over = true;
+  while (room.items.length < room.pos.length) room.items.push(false);
+  const ex = win ? { gains: [], lose: false, magic: null } : extras(room.pos, room.items, slot, kind, n => crypto.randomInt(n));
   const again = !win && v === 6;                              // a six earns another roll
   room.turn = (win || again) ? slot : nextSlot(room, slot);
-  room.busyUntil = now + 400;
+  room.busyUntil = now + (ex.magic ? 4200 : 400);
   room.lastActive = now;
-  broadcast(room, { t: "move", slot, v, from, to, dest, kind, win, again, next: room.turn });
+  broadcast(room, { t: "move", slot, v, from, to, dest, kind, win, again, next: room.turn, gains: ex.gains, lose: ex.lose, magic: ex.magic });
 }
 function restart(ws) {
   const room = ws.room; if (!room) return;
   if (!room.over && ws.slot !== 0) return;                    // only the creator can restart mid-game
-  room.pos = room.pos.map(() => 0); room.over = false; room.started = false; room.busyUntil = 0;
+  room.pos = room.pos.map(() => 0); room.items = room.pos.map(() => false); room.over = false; room.started = false; room.busyUntil = 0;
   room.turn = connected(room, 0) ? 0 : nextSlot(room, 0);
   broadcast(room, snapshot(room));
   broadcast(room, { t: "note", text: "restart", slot: ws.slot });
