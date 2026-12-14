@@ -508,8 +508,8 @@ function computeMove(slot){
   let to=target, dest=target, kind="walk";
   if(target>100){ to=from; dest=from; kind="bump"; }
   else if(JUMP[target]){ dest=JUMP[target]; kind=dest>target?"ladder":"tail"; }
-  const win=dest===100;
-  return {t:"move",slot,v,from,to,dest,kind,win,next:win?slot:nextSlot(slot)};
+  const win=dest===100, again=!win&&v===6;
+  return {t:"move",slot,v,from,to,dest,kind,win,again,next:(win||again)?slot:nextSlot(slot)};
 }
 async function applyMove(m){
   busy=true; refresh();
@@ -541,6 +541,7 @@ async function applyMove(m){
   await sleep(300);
   turn=m.next; busy=false; renderPlayers(); refresh();
   const n=players[turn];
+  if(m.again){ Snd.ladder(); statusEl.innerHTML+= (mode==="online" && turn!==mySlot) ? ` <strong>A six! ${esc(label(n))} rolls again.</strong>` : ` <strong>A six! Roll again.</strong>`; return; }
   statusEl.innerHTML+= (mode==="online" && turn===mySlot) ? ` <strong>Your turn!</strong>` : ` <span style="opacity:.75">Next: ${who(n)}.</span>`;
 }
 
