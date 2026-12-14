@@ -32,28 +32,42 @@ body{
                    radial-gradient(circle at 70% 60%, rgba(246,214,122,.12) 0 1.5px, transparent 2.5px);
   background-size:46px 46px, 38px 38px;
 }
-.wrap{max-width:980px; margin:0 auto; padding:clamp(6px,2vw,22px) clamp(6px,2vw,18px) 34px}
-.poster{display:block; width:100%; height:auto; border-radius:10px; box-shadow:0 18px 50px rgba(0,0,0,.55)}
+/* layout: board first, controls beside it on wide screens and below it on tall ones */
+.game{--pad:clamp(8px,1.6vw,20px); --panel:clamp(270px,30vw,380px); --gap:clamp(14px,1.8vw,26px);
+  display:grid; grid-template-columns:minmax(0,1fr); gap:calc(var(--gap) + 6px); padding:var(--pad) var(--pad) calc(var(--pad) + 24px);
+  max-width:1600px; margin:0 auto}
+.stage{display:flex; justify-content:center; min-width:0}
+.poster{display:block; height:auto; border-radius:10px; box-shadow:0 18px 50px rgba(0,0,0,.55);
+  width:min(100%, calc((100vh - 230px) * .992)); width:min(100%, calc((100dvh - 230px) * .992))}
 .poster text{font-family:var(--serif)}
 
 .panel{
-  position:relative; margin-top:20px; background:var(--blush); border-radius:22px;
-  padding:clamp(18px,3vw,28px); border:3px solid var(--pink);
+  position:relative; background:var(--blush); border-radius:22px; align-content:start;
+  padding:clamp(16px,2.4vw,24px); border:3px solid var(--pink); margin:9px;
   box-shadow:0 0 0 6px var(--cream), 0 0 0 9px var(--gold), 0 14px 36px rgba(0,0,0,.4);
-  display:grid; gap:18px; grid-template-columns:minmax(0,1fr);
+  display:grid; gap:14px; grid-template-columns:minmax(0,1fr); max-width:720px; width:calc(100% - 18px); justify-self:center;
 }
 .panel::before{
   content:""; position:absolute; inset:8px; border-radius:16px; border:2px dashed rgba(212,42,58,.35); pointer-events:none;
 }
-@media (min-width:660px){ .panel{grid-template-columns:auto minmax(0,1fr)} }
+.turnbar{display:grid; grid-template-columns:auto minmax(0,1fr); gap:16px; align-items:center}
+.turn-side{display:grid; gap:8px; justify-items:start}
+@media (orientation:landscape) and (min-width:600px){
+  .game{grid-template-columns:auto var(--panel); align-items:start; justify-content:center; padding-bottom:var(--pad); gap:var(--gap)}
+  .poster{width:min(calc((100vh - 2 * var(--pad)) * .992), calc(100vw - var(--panel) - var(--gap) - 2 * var(--pad)));
+          width:min(calc((100dvh - 2 * var(--pad)) * .992), calc(100vw - var(--panel) - var(--gap) - 2 * var(--pad)))}
+  .panel{width:auto; max-width:none; justify-self:stretch; position:sticky; top:var(--pad); overflow-y:auto; overscroll-behavior:contain;
+         max-height:calc(100vh - 2 * var(--pad) - 18px); max-height:calc(100dvh - 2 * var(--pad) - 18px)}
+  .players{grid-template-columns:minmax(0,1fr)}
+  .turnbar{grid-template-columns:auto minmax(0,1fr)}
+}
 .panel h2{margin:0; font-family:var(--serif); font-style:italic; font-weight:700; color:var(--cherry); font-size:clamp(1.5rem,3.6vw,2rem); line-height:1.1}
-.dice-box{display:flex; flex-direction:column; align-items:center; gap:12px; position:relative}
 .die{
-  width:96px; height:96px; border-radius:20px; background:var(--cream); border:3px solid var(--cherry);
-  display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); padding:13px;
+  --die:88px; width:var(--die); height:var(--die); border-radius:calc(var(--die) * .21); background:var(--cream); border:3px solid var(--cherry);
+  display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); padding:calc(var(--die) * .13); flex:none;
   box-shadow:0 5px 0 var(--crimson), inset 0 0 0 4px #fff;
 }
-.die i{width:16px; height:16px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ff8a98, var(--cherry) 55%, var(--crimson)); place-self:center; visibility:hidden}
+.die i{width:calc(var(--die) * .16); height:calc(var(--die) * .16); border-radius:50%; background:radial-gradient(circle at 35% 30%, #ff8a98, var(--cherry) 55%, var(--crimson)); place-self:center; visibility:hidden}
 .die i.on{visibility:visible}
 .die.roll{animation:wobble .5s ease}
 @keyframes wobble{25%{transform:rotate(-14deg) scale(1.06)}60%{transform:rotate(10deg)}100%{transform:none}}
@@ -70,9 +84,9 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 .seg{display:flex; gap:6px; flex-wrap:wrap; align-items:center}
 .seg button{padding:.35em .95em; font-size:1rem; background:#fff; color:var(--cherry); border-color:var(--pink); box-shadow:none}
 .seg button[aria-pressed="true"]{background:#2f7d3f; border-color:#1d5228; color:#fff}
-.status{font-size:1.22rem; min-height:2.6em; margin:0; line-height:1.35}
+.status{font-size:1.12rem; min-height:2.7em; margin:0; line-height:1.35}
 .status strong{font-family:var(--serif)}
-.players{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:10px}
+.players{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px}
 .players li{display:flex; align-items:center; gap:8px; padding:7px 12px; border-radius:999px; background:#fff; border:2px solid #f6c9d1; font-size:1.06rem}
 .players li.turn{border-color:var(--gold); box-shadow:0 0 0 3px var(--gold-2)}
 .players svg{flex:none}
@@ -81,7 +95,7 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 .label{font-family:var(--serif); font-weight:700; color:var(--crimson)}
 .seg button.snd[aria-pressed="true"]{background:var(--cherry); border-color:var(--crimson); color:#fff}
 .note{font-size:.95rem; color:#7a4a40; margin:0}
-.online{display:grid; gap:10px; padding:12px 14px; border-radius:16px; background:#fff; border:2px solid #f6c9d1}
+.online{display:grid; gap:10px; padding:12px 14px; min-width:0; border-radius:16px; background:#fff; border:2px solid #f6c9d1}
 .online input{font-family:var(--serif); font-weight:700; font-size:1.05rem; width:6.2em; padding:.45em .7em; border-radius:999px; border:2px solid var(--pink); text-transform:uppercase; letter-spacing:.12em; text-align:center; color:var(--crimson); background:var(--cream)}
 .online input:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
 .code{font-family:var(--serif); font-weight:900; font-size:1.6rem; letter-spacing:.18em; color:var(--cherry)}
@@ -89,17 +103,27 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 .tag{font-size:.75rem; font-family:var(--serif); font-weight:700; color:#fff; background:#2f7d3f; border-radius:99px; padding:1px 7px; margin-left:4px}
 .tag.off{background:#9a8a86}
 [hidden]{display:none !important}
-.top{margin:0 0 10px}
-.top a{font-family:var(--serif); font-weight:700; color:var(--gold-2); text-decoration:none; font-size:1rem}
+.top{margin:0 0 -4px}
+.top a{font-family:var(--serif); font-weight:700; color:var(--crimson); text-decoration:none; font-size:1rem}
 .top a:hover{text-decoration:underline}
 #tokens .active .bob{animation:bob 1.1s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){ .die.roll{animation:none} #tokens .active .bob{animation:none} }
+@media (max-height:560px) and (orientation:landscape), (max-width:420px){
+  .die{--die:62px}
+  .panel{gap:10px; padding:14px}
+  .status{font-size:1.02rem; min-height:2.4em}
+  .players li{padding:4px 10px; font-size:.98rem}
+  button{font-size:.98rem; padding:.55em 1.1em}
+  .seg button{padding:.3em .8em; font-size:.92rem}
+  .top a{font-size:.92rem}
+}
+#rollBtn{white-space:nowrap}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <nav class="top"><a href="/">← Ladders &amp; Mouse Tails</a></nav>
+<main class="game">
+  <div class="stage">
   <svg class="poster" id="poster" viewBox="0 0 1254 1264" role="img" aria-label="Nutcracker ladders and mouse tails board">
     <defs>
       <linearGradient id="goldg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fde79a"/><stop offset=".5" stop-color="#e0ad45"/><stop offset="1" stop-color="#a66e12"/></linearGradient>
@@ -114,14 +138,17 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
     <g id="marks"></g>
     <g id="tokens"></g>
   </svg>
-
+  </div>
   <section class="panel" aria-label="Game controls">
-    <div class="dice-box">
+    <nav class="top"><a href="/">← Ladders &amp; Mouse Tails</a></nav>
+    <div class="turnbar">
       <div class="die" id="die" aria-label="Die showing 1" role="img"></div>
-      <button id="rollBtn">Roll the die</button>
+      <div class="turn-side">
+        <button id="rollBtn">Roll the die</button>
+        <p class="status" id="status" aria-live="polite"></p>
+      </div>
     </div>
-    <div style="display:grid; gap:14px; align-content:start">
-      <h2>Ladders &amp; Mouse Tails</h2>
+    <ul class="players" id="players"></ul>
       <div class="online" id="online">
         <div class="row" id="lobby">
           <span class="label">Play online</span>
@@ -153,11 +180,8 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
           <button class="snd" id="sfxBtn" aria-pressed="true">Sound effects on</button>
         </div>
       </div>
-      <p class="status" id="status" aria-live="polite"></p>
-      <ul class="players" id="players"></ul>
-    </div>
   </section>
-</div>
+</main>
 
 <script>
 (function(){
