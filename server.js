@@ -16,7 +16,7 @@ const PUBLIC = path.join(__dirname, "public");
 const MAX_PLAYERS = 6;
 const CHARACTERS = 6;
 const ANSWER_MS = 25000;
-const BUILD = "13";         // bump with every release; pages from an older build reload themselves    // how long a player has to make a choice before a sensible one is made for them
+const BUILD = "15";         // bump with every release; pages from an older build reload themselves    // how long a player has to make a choice before a sensible one is made for them
 const QUICK_MAX = 2;
 
 
