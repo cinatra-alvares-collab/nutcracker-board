@@ -230,10 +230,12 @@
     return ev;
   }
   function ask(S, slot, q, opts) { S.ask = { slot, q, opts }; return [{ e: "ask", slot, q, opts }]; }
-  function grow(S) {
+  function grow(S) {                   // the tree grows: everyone on the board skips ahead two, and ladders and tails still count
     const moves = [];
-    S.pos.forEach((p, i) => { if (p > 0 && p < 99) { const to = Math.min(99, p + 2); moves.push({ slot: i, from: p, to }); S.pos[i] = to; } });
-    return [{ e: "magic", kind: "grow", moves }];
+    S.pos.forEach((p, i) => { if (p > 0 && p < 99) { const m = place(S, i, Math.min(99, p + 2)); moves.push({ slot: i, from: p, to: m.mid, dest: m.dest, kind: m.kind }); } });
+    const ev = [{ e: "magic", kind: "grow", moves }];
+    moves.forEach(m => { if (m.kind === "tail") ev.push(...lose(S, [m.slot])); });
+    return ev;
   }
   function lose(S, group) { const ev = []; group.forEach(i => { if (S.items[i]) { S.items[i] = false; ev.push({ e: "lose", slot: i }); } }); return ev; }
   function dismountAll(S, list) { const ev = []; list.forEach(i => { if (S.ride[i] >= 0) { ev.push({ e: "dismount", slot: i, from: S.ride[i] }); S.ride[i] = -1; } }); return ev; }

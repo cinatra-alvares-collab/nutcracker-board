@@ -89,6 +89,14 @@ h2{font-family:var(--serif); font-style:italic; font-weight:700; color:var(--che
   background:var(--pine); color:var(--gold-2); font-family:var(--serif); font-weight:900; font-size:1.15rem; border:3px solid var(--cream)}
 .steps h3{font-family:var(--serif); font-weight:700; color:var(--crimson); margin:8px 0 6px; font-size:1.3rem}
 .steps p{margin:0; color:#5a2f26}
+.magic{display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); list-style:none; padding:0; margin:0 0 14px}
+.magic li{display:flex; gap:14px; align-items:center; background:#fff; border:2px solid #f6c9d1; border-radius:20px; padding:10px 14px 10px 10px; box-shadow:0 0 0 4px var(--blush)}
+.magic img{width:66px; height:66px; flex:none; border-radius:14px; border:2px solid #ead6bd}
+.magic b{display:block; font-family:var(--serif); color:var(--crimson); font-size:1.08rem; line-height:1.2}
+.magic b small{font:600 .8rem var(--body); color:#a77; margin-left:4px; white-space:nowrap}
+.magic span{display:block; font-size:.98rem; line-height:1.35; color:#5a2f26; margin-top:2px}
+.magic{margin-bottom:48px}
+.magic .emo{width:66px; height:66px; flex:none; border-radius:14px; border:2px solid #ead6bd; background:#faf2e2; display:grid; place-items:center; font-size:2rem}
 .cast{display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); list-style:none; padding:0; margin:0 0 48px}
 .cast li{display:flex; flex-direction:column; align-items:center; text-align:center; background:var(--blush); border-radius:999px 999px 24px 24px; padding:26px 14px 20px; border:2px solid var(--pink)}
 .cast .pic{height:132px; width:100%; display:flex; align-items:flex-end; justify-content:center}
@@ -126,12 +134,13 @@ footer a{color:var(--gold-2)}
           <input id="code" name="join" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" required>
           <button class="btn ghost" type="submit">Join</button>
         </form>
+        <a class="btn ghost" href="/play/?computer">Play the computer 🤖</a>
         <a class="btn ghost" href="/play/">Pass one phone around</a>
       </div>
       <p class="live" id="live" aria-live="polite"></p>
     </div>
     <div class="board">
-      <img class="main" src="/board-classic.jpg?v=1" width="1254" height="1264" alt="The Nutcracker board: a 10 by 10 grid with ladders, mouse tails, a Christmas tree, a castle and dancers">
+      <img class="main" src="/board-classic.jpg?v=2" width="1254" height="1264" alt="The Nutcracker board: a 10 by 10 grid with ladders, mouse tails, a Christmas tree, a castle and dancers">
       <img class="peek p1" src="/chars/toy-drummer.png" alt="">
       <img class="peek p2" src="/chars/sugar-plum-fairy.png" alt="">
     </div>
@@ -146,6 +155,23 @@ footer a{color:var(--gold-2)}
     <li><span class="n">2</span><h3>Roll and dance</h3><p>Take turns rolling the die. Your character hops square by square from 1 towards the crown at 100.</p></li>
     <li><span class="n">3</span><h3>Ladders up, tails down</h3><p>Land at the foot of a ladder to climb it. Land where a mouse’s tail begins and you’ll slide all the way down.</p></li>
   </ol>
+
+  <h2>Magic squares</h2>
+  <p class="sub">Land on these and something happens. Some of them let you decide.</p>
+  <ul class="magic">
+    <li><img src="/magic/castle.jpg" alt=""><div><b>The enchanted castle <small>33, 34, 47</small></b><span>Its staircases move: every ladder and mouse tail swings to new squares.</span></div></li>
+    <li><img src="/magic/present.jpg" alt=""><div><b>Presents <small>7, 84</small></b><span>Open it or give it away. Inside: a sugarplum, a spring 1–3 ahead, or coal that drops you a row.</span></div></li>
+    <li><img src="/magic/clock.jpg" alt=""><div><b>Drosselmeyer’s clock <small>22</small></b><span>Midnight! Swap places with anyone, or grow the tree so everyone hops ahead two.</span></div></li>
+    <li><img src="/magic/globe.jpg" alt=""><div><b>Snow globe <small>38, 43</small></b><span>Shake it and everyone else is jostled a square forward or back.</span></div></li>
+    <li><img src="/magic/snowflake.jpg" alt=""><div><b>Snow day <small>94</small></b><span>Choose someone to snow in. They miss their next turn.</span></div></li>
+    <li><img src="/magic/horse.jpg" alt=""><div><b>Rocking horse <small>92</small></b><span>Rock another player two squares forward or back.</span></div></li>
+    <li><img src="/magic/trumpet.jpg" alt=""><div><b>Fanfare <small>29, 86</small></b><span>Blow the trumpet and summon any player to your square.</span></div></li>
+    <li><img src="/magic/cocoa.jpg" alt=""><div><b>Hot cocoa <small>78</small></b><span>Sit and sip for two sugarplums, but miss your next turn.</span></div></li>
+    <li><img src="/magic/plum.jpg" alt=""><div><b>Sugarplums <small>16, 44, 71, 93</small></b><span>Collect three, then roll two dice and pick the one you like.</span></div></li>
+    <li><img src="/magic/slipper.jpg" alt=""><div><b>Clara’s slipper <small>12</small></b><span>Keep it, then throw it to stop one mouse tail.</span></div></li>
+    <li><span class="emo" aria-hidden="true">🎲</span><div><b>Roll a six</b><span>Take another turn straight away.</span></div></li>
+    <li><span class="emo" aria-hidden="true">🐴</span><div><b>Piggyback</b><span>Land on another player and hop on their back. You ride along on their next move.</span></div></li>
+  </ul>
 
   <h2>The cast</h2>
   <p class="sub">Pick your character. Land on your own picture on the board to win a special item, but watch out: a mouse tail will snatch it.</p>
