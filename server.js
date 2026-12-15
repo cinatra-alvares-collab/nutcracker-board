@@ -16,7 +16,7 @@ const PUBLIC = path.join(__dirname, "public");
 const MAX_PLAYERS = 6;
 const CHARACTERS = 6;
 const ANSWER_MS = 25000;
-const BUILD = "16";         // bump with every release; pages from an older build reload themselves    // how long a player has to make a choice before a sensible one is made for them
+const BUILD = "17";         // bump with every release; pages from an older build reload themselves    // how long a player has to make a choice before a sensible one is made for them
 const QUICK_MAX = 2;
 
 
@@ -170,7 +170,7 @@ function snapshot(room) {
   return {
     t: "sync", code: room.code, public: room.public, n: room.seats.length,
     pos: room.S.pos.slice(), items: room.S.items.slice(), plums: room.S.plums.slice(), slipper: room.S.slipper.slice(),
-    ride: room.S.ride.slice(), frozen: (room.S.frozen || []).slice(), layout: room.S.layout | 0, ask: room.S.ask, turn: room.S.turn, over: room.S.over,
+    ride: room.S.ride.slice(), frozen: (room.S.frozen || []).slice(), layout: room.S.layout | 0, orn: (room.S.orn || []).slice(), ask: room.S.ask, turn: room.S.turn, over: room.S.over,
     vacant: room.seats.map((s, i) => (s.ws ? -1 : i)).filter(i => i >= 0),
     names: room.seats.map(s => s.name || ""),
     chars: room.seats.map(s => s.char),
