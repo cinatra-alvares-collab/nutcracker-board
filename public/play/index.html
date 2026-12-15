@@ -143,7 +143,7 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 .pop{transform-box:view-box; animation:pop 1.15s cubic-bezier(.3,1.5,.5,1) forwards}
 @keyframes pop{0%{transform:scale(1) rotate(0)}22%{transform:scale(1.17) rotate(-4deg)}48%{transform:scale(1.05) rotate(3deg)}72%{transform:scale(1.1) rotate(-1.5deg)}100%{transform:scale(1) rotate(0)}}
 .fx-spin{transform-box:view-box; animation:fxspin .8s cubic-bezier(.45,0,.55,1) 2 forwards}
-@keyframes fxspin{0%{transform:scaleX(1)}25%{transform:translateY(-5px) scaleX(.05)}50%{transform:translateY(-7px) scaleX(-1)}75%{transform:translateY(-5px) scaleX(.05)}100%{transform:scaleX(1)}}
+@keyframes fxspin{0%{transform:scaleX(1)}22%{transform:translateY(-5px) scaleX(.42)}28%{transform:translateY(-6px) scaleX(-.42)}50%{transform:translateY(-7px) scaleX(-1)}72%{transform:translateY(-5px) scaleX(-.42)}78%{transform:translateY(-6px) scaleX(.42)}100%{transform:scaleX(1)}}
 .fx-rustle{transform-box:view-box; animation:fxrustle 1.1s ease-out forwards}
 @keyframes fxrustle{0%{transform:rotate(0)}12%{transform:rotate(-4.5deg) skewX(2deg)}26%{transform:rotate(4deg) skewX(-2deg)}40%{transform:rotate(-3deg)}54%{transform:rotate(2.2deg)}68%{transform:rotate(-1.2deg)}84%{transform:rotate(.5deg)}100%{transform:rotate(0)}}
 .fx-gl,.fx-gp{transform-box:view-box; animation:fxgl 1.4s cubic-bezier(.3,.7,.4,1) forwards}
@@ -237,6 +237,8 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
           width:min(calc((100dvh - 2 * var(--pad)) * .992), calc(100vw - var(--panel) - var(--side) - 2 * var(--gap) - 2 * var(--pad)))}
 }
 .players .itm{flex:none; font-size:1rem; margin-right:2px}
+.players .plumct{display:inline-flex; align-items:center; gap:2px; font:700 .8rem var(--serif); color:#6a1d7a}
+.players .plumct img{height:14px; width:auto}
 /* long commentary never pushes the roll bar off the screen */
 .stage .turnbar .status{max-height:4.1em; overflow-y:auto; overscroll-behavior:contain}
 /* character picker and person / computer switch */
@@ -304,7 +306,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
       <radialGradient id="o3" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0f5"/><stop offset=".3" stop-color="#f27aa0"/><stop offset="1" stop-color="#8a2148"/></radialGradient>
       <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".45"/></filter>
     </defs>
-    <image href="/board.jpg?v=66" x="0" y="0" width="1254" height="1264"/>
+    <image href="/board.jpg?v=67" x="0" y="0" width="1254" height="1264"/>
     <g id="nums"></g>
     <g id="marks"></g>
     <g id="tokens"></g>
@@ -313,7 +315,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
     <div class="turnbar" id="turnbar">
       <div class="die" id="die" aria-label="Die showing 1" role="img"></div>
       <div class="turn-side">
-        <div class="rollcol"><button id="rollBtn">Roll the die</button><button id="plumBtn" class="plum" type="button" aria-pressed="false" hidden>🍬 Use a sugarplum</button><button id="nudgeBtn" type="button" hidden>🔔 Nudge</button></div>
+        <div class="rollcol"><button id="rollBtn">Roll the die</button><button id="plumBtn" class="plum" type="button" aria-pressed="false" hidden>🍬 Use 3 sugarplums</button><button id="nudgeBtn" type="button" hidden>🔔 Nudge</button></div>
         <div class="saycol"><p class="status" id="status" aria-live="polite"></p><div class="choices" id="choices" hidden></div></div>
       </div>
     </div>
@@ -393,12 +395,12 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
   </form>
 </dialog>
 
-<script src="/engine.js?v=2"></script>
+<script src="/engine.js?v=3"></script>
 <script>
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
-const BUILD="8";   // must match the server; a page from an older build reloads itself
+const BUILD="9";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -633,8 +635,8 @@ const ITEM_ART=[
 function itemLayer(c,i,which){ const art=ITEM_ART[i]&&ITEM_ART[i][which]; if(!art) return "";
   const h=c.h, w=h*c.ar; return `<g class="item" visibility="hidden" transform="translate(${(-w/2).toFixed(1)} ${-h}) scale(${(w/c.pw).toFixed(4)} ${(h/c.ph).toFixed(4)})">${art}</g>`; }
 function drawPlums(){ const g=el("g",{"class":"plums","pointer-events":"none"});
-  g.innerHTML=E.PLUMS.map(n=>{ const [x,y]=center(n); const cx=x-C*.3, cy=y-C*.3;
-    return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})"><path d="M-15,0 l-6,-6 l1,12 z M15,0 l6,-6 l-1,12 z" fill="#f6d67a" stroke="#7a4a10" stroke-width="1"/><circle r="11" fill="url(#plumG)" stroke="#4a1450" stroke-width="1.4"/><ellipse cx="-3.5" cy="-4" rx="3.5" ry="2.2" fill="rgba(255,255,255,.6)"/></g>`; }).join("");
+  g.innerHTML=E.PLUMS.map(n=>{ const [x,y]=center(n); const w=C*.5, h=w*.5;
+    return `<image href="/plum.png?v=1" x="${(x-C*.47).toFixed(1)}" y="${(y-C*.46).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; }).join("");
   document.getElementById("poster").insertBefore(g,tokensG); }
 function setItem(p){ p.el.querySelectorAll(".item").forEach(g=>g.setAttribute("visibility",p.item?"inherit":"hidden")); }
 
@@ -695,7 +697,7 @@ function linear(p,x,y,ms){
 }
 function renderPlayers(){
   players.forEach((p,i)=>{ p.player=namesFor(i); setTag(p); });
-  playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:32px;width:auto;flex:none"><span class="who">${p.player?`<b>${esc(p.player)}</b><small>${p.name}</small>`:`<b>${p.name}</b>`}</span>${p.item?`<span class="itm" title="${ITEMNAME[p.ch]}">✨</span>`:""}${p.cpu?`<span class="cpu" title="Played by the computer">🤖</span>`:""}${p.slipper?`<span class="itm" title="Clara’s slipper: throw it to stop a mouse tail">👠</span>`:""}${p.plums?`<span class="itm" title="Sugarplums: use one to roll two dice and pick">🍬${p.plums>1?p.plums:""}</span>`:""}${p.ride>=0&&players[p.ride]?`<span class="itm" title="Riding on ${esc(label(players[p.ride]))}’s back">🐴</span>`:""}<span class="pos">${p.pos||"–"}</span></li>`).join("");
+  playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:32px;width:auto;flex:none"><span class="who">${p.player?`<b>${esc(p.player)}</b><small>${p.name}</small>`:`<b>${p.name}</b>`}</span>${p.item?`<span class="itm" title="${ITEMNAME[p.ch]}">✨</span>`:""}${p.cpu?`<span class="cpu" title="Played by the computer">🤖</span>`:""}${p.slipper?`<span class="itm" title="Clara’s slipper: throw it to stop a mouse tail">👠</span>`:""}${p.plums?`<span class="itm plumct" title="Sugarplums: collect 3 to roll twice and pick a die"><img src="/plum.png?v=1" alt="">${p.plums}/3</span>`:""}${p.ride>=0&&players[p.ride]?`<span class="itm" title="Riding on ${esc(label(players[p.ride]))}’s back">🐴</span>`:""}<span class="pos">${p.pos||"–"}</span></li>`).join("");
   players.forEach((p,i)=>{ const on=i===turn&&!over&&p.pos; p.ring.setAttribute("visibility",on?"visible":"hidden"); p.el.classList.toggle("active",!!on); p.el.querySelector("image").setAttribute("filter",on?"url(#glow)":"url(#lift)"); });
   players.filter(p=>p.pos).sort((a,b)=>(a.y-b.y)||((a.ride>=0)-(b.ride>=0))||(a.i===turn?1:-1)).forEach(p=>tokensG.appendChild(p.el));
 }
@@ -716,12 +718,12 @@ const LINES={
   bump:["{n} rolls {v}, but the crown needs exactly {need}. Back to the sugarplums on {from}.","So close! {n} needs a {need}, rolls a {v}, and waits on {from}. Patience, little nutcracker.","Too many sugarplums: a {v}! {n} needs exactly {need} and stays put on {from}.","{n} rolls {v} and overshoots the crown. The Mouse King snickers. Still on {from}."],
   six:["A six! The Nutcracker grants another roll.","Six! Encore, encore!","A six! Another go, you lucky sugarplum.","Six! The orchestra plays on. Roll again."],
   sixOther:["A six! {n} gets an encore.","Six! {n} rolls again. The Mouse King is not amused.","A six! Another go for {n}, the lucky sugarplum."],
-  plum:["🍬 {n} munches a sugarplum and rolls two dice: {a} and {b}. Which one?","Sugarplum power! {n} rolls a {a} and a {b}."],
+  plum:["🍬 {n} munches three sugarplums and rolls twice: {a} and {b}. Which one?","Sugarplum power! {n} rolls a {a} and a {b}."],
   riders:["{r} rides along on their back!","{r} clings on for the ride!"],
   tailwait:["Eek! {n} lands on a mouse tail at {to}…","Uh-oh, a mouse tail at {to}! {n} reaches for the slipper…"],
   shield:["👠 {n} hurls the slipper! The mouse scurries off and {n} stays on {at}.","Thwack! {n}’s slipper bonks the mouse. Safe on {at}!"],
   slipper:["👠 {n} picks up Clara’s slipper. Save it to stop a mouse tail!"],
-  gotplum:["🍬 {n} pockets a sugarplum ({c}). Use it to roll two dice and pick one.","Ooh, a sugarplum for {n}! That makes {c}."],
+  gotplum:["🍬 {n} pockets a sugarplum ({c} of 3). Three let you roll twice and pick!","Ooh, a sugarplum for {n}! That’s {c} of 3."],
   piggy:["🐴 {n} hops onto {c}’s back for a free ride!","{n} climbs aboard {c}. Giddy-up!"],
   stay:["{n} decides to stay put."],
   deciding:["{n} is deciding…"],
@@ -807,9 +809,9 @@ function refresh(){
     rollBtn.textContent= mine(asking.slot) ? "Choose an option below" : (who.cpu ? "Computer is choosing…" : `${label(who)} is choosing…`);
   }
   if(mode==="local") cpuTurn();
-  const cur=players[turn], havePlums=canRoll() && cur && cur.plums>0;
+  const cur=players[turn], havePlums=canRoll() && cur && cur.plums>=E.PLUMCOST;
   plumBtn.hidden=!havePlums; if(!havePlums) plumOn=false;
-  if(havePlums){ plumBtn.setAttribute("aria-pressed",String(plumOn)); plumBtn.textContent=plumOn?`🍬 Sugarplum on: roll two dice`:`🍬 Use a sugarplum (${cur.plums})`; }
+  if(havePlums){ plumBtn.setAttribute("aria-pressed",String(plumOn)); plumBtn.textContent=plumOn?`🍬 Sugarplums on: roll two dice`:`🍬 Use 3 sugarplums: roll twice`; }
   playersEl.querySelectorAll("li .tag").forEach(t=>t.remove());
   playersEl.querySelectorAll("li").forEach((li,i)=>{
     if(mode==="local") return;
@@ -859,7 +861,7 @@ requestAnimationFrame(updateZoomAvail);
 let popId=0;
 const STAR="M0,-10 L2.4,-2.4 L10,0 L2.4,2.4 L0,10 L-2.4,2.4 L-10,0 L-2.4,-2.4Z";
 /* ---------- little animations when someone lands on a picture: only the picture moves, the board stays put ---------- */
-const FXA={"leaves": {"x": 216, "y": 984, "w": 75, "h": 158, "bg": [215, 983, 77, 160]}, "slipper": {"x": 940, "y": 973, "w": 83, "h": 55, "bg": [937, 971, 89, 59]}, "clockface": {"x": 260, "y": 867, "w": 24, "h": 25}, "hand_h": {"x": 268, "y": 871, "w": 8, "h": 13}, "hand_m": {"x": 268, "y": 868, "w": 8, "h": 16}, "clockpivot": [272.0, 879.4], "clock": {"x": 251, "y": 847, "w": 42, "h": 96}, "star": {"x": 953, "y": 1067, "w": 65, "h": 74}, "gift_green": {"x": 726, "y": 1049, "w": 79, "h": 98}, "gift_pink": {"x": 786, "y": 1081, "w": 78, "h": 66}, "ballerina": {"x": 374, "y": 1074, "w": 451, "h": 179, "bg": [373, 1073, 453, 181]}, "swan": {"x": 737, "y": 895, "w": 118, "h": 132}, "gifts": {"bg": [725, 1048, 140, 100]}}, FXV="?v=7";
+const FXA={"leaves": {"x": 216, "y": 984, "w": 75, "h": 158, "bg": [215, 983, 77, 160]}, "slipper": {"x": 940, "y": 973, "w": 83, "h": 55, "bg": [937, 971, 89, 59]}, "clockface": {"x": 260, "y": 867, "w": 24, "h": 25}, "hand_h": {"x": 268, "y": 871, "w": 8, "h": 13}, "hand_m": {"x": 268, "y": 868, "w": 8, "h": 16}, "clockpivot": [272.0, 879.4], "clock": {"x": 251, "y": 847, "w": 42, "h": 96}, "star": {"x": 953, "y": 1067, "w": 65, "h": 74}, "gift_green": {"x": 726, "y": 1049, "w": 79, "h": 98}, "gift_pink": {"x": 786, "y": 1081, "w": 78, "h": 66}, "ballerina": {"x": 386, "y": 1057, "w": 453, "h": 190, "bg": [385, 1056, 455, 192]}, "swan": {"x": 737, "y": 895, "w": 118, "h": 132}, "gifts": {"bg": [725, 1048, 140, 100]}}, FXV="?v=8";
 const NO_FX=new Set([1,2,4,6,8,13,18,19,20,21,23,27,38,39,40]);
 function fxImg(name){ const a=FXA[name]; return `<image href="/fx/${name}.png${FXV}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}"/>`; }
 function fxBg(name){ const b=FXA[name].bg; return `<image href="/fx/${name}_bg.png${FXV}" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}"/>`; }
@@ -890,7 +892,7 @@ function popIcon(n){
   if(NO_FX.has(n)) return;
   const b=ICONS[n];
   if(n===5){ Snd.swish(); if(reduce) return; const [cx,cy]=fxMid("ballerina");
-    fxShow(fxBg("ballerina")+`<g class="fx-spin" style="transform-origin:${cx}px ${cy}px">${fxImg("ballerina")}</g>`+sparkHtml(cx,cy-20,260,120,8,500),1900); return; }
+    fxShow(fxBg("ballerina")+`<g class="fx-spin" style="transform-origin:${cx}px ${cy}px">${fxImg("ballerina")}</g>`+sparkHtml(cx,cy-10,240,110,10,120)+sparkHtml(cx,cy-10,240,110,10,900),1900); return; }
   if(n===7){ Snd.gifts(); if(reduce) return; const g=FXA.gift_green, k=FXA.gift_pink;
     fxShow(fxBg("gifts")+`<g class="fx-gl" style="transform-origin:${g.x+g.w/2}px ${g.y+g.h}px">${fxImg("gift_green")}</g><g class="fx-gp" style="transform-origin:${k.x+k.w/2}px ${k.y+k.h}px">${fxImg("gift_pink")}</g>`+sparkHtml(806,1092,70,60,12,640),2000); return; }
   if(n===9){ Snd.sparkle(); if(reduce) return; const [cx,cy]=fxMid("star");
