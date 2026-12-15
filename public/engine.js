@@ -8,13 +8,15 @@
   const HOME = [[54], [52, 69], [36, 45], [14], [12], [28, 98]];
   const CLOCK = 22, SLIPPER = 12;
   const PLUMS = [16, 44, 71, 93];
+  const PRESENTS = [7, 84];             // land on one: open it yourself or give it to someone else
+  const SNOW = 94, HORSE = 92, TRUMPETS = [29, 86], COCOA = 78, GLOBE = [38, 43];
   const MAXPLUMS = 3, PLUMCOST = 3;     // collect three sugarplums to roll two dice and pick one
 
   function blank(n, chars) {
     return { n, chars: chars.slice(0, n), pos: Array(n).fill(0), items: Array(n).fill(false), plums: Array(n).fill(0),
-             slipper: Array(n).fill(false), ride: Array(n).fill(-1), cool: Array(n).fill(false), turn: 0, over: false, ask: null, lastV: 0, skipPiggy: false };
+             slipper: Array(n).fill(false), ride: Array(n).fill(-1), cool: Array(n).fill(false), frozen: Array(n).fill(""), turn: 0, over: false, ask: null, lastV: 0, skipPiggy: false };
   }
-  function addPlayer(S, ch) { fix(S); S.n++; S.chars.push(ch); S.pos.push(0); S.items.push(false); S.plums.push(0); S.slipper.push(false); S.ride.push(-1); S.cool.push(false); }
+  function addPlayer(S, ch) { fix(S); S.n++; S.chars.push(ch); S.pos.push(0); S.items.push(false); S.plums.push(0); S.slipper.push(false); S.ride.push(-1); S.cool.push(false); S.frozen.push(""); }
   function restart(S) { const t = blank(S.n, S.chars); Object.assign(S, t); }
   function fix(S) {           // make an old or partial saved state whole
     const n = S.n | 0, def = blank(n, S.chars || [0, 1, 2, 3, 4, 5]);
@@ -64,6 +66,31 @@
       ev.push(...gains(S, moved));
       return ev.concat(piggyCheck(S, slot, live));
     }
+    if (a.q === "present") {
+      const to = Number.isInteger(choice) && o.others.includes(choice) ? choice : slot;
+      return openPresent(S, slot, to, o.at, rnd).concat(S.over ? [] : piggyCheck(S, slot, live));
+    }
+    if (a.q === "freeze") {
+      const who = o.others.includes(choice) ? choice : o.others[0];
+      S.frozen[who] = "snow";
+      return [{ e: "freeze", slot, who }].concat(piggyCheck(S, slot, live));
+    }
+    if (a.q === "rock") {
+      const m = /^([fb])(\d)$/.exec(String(choice)), ok = m && o.others.includes(+m[2]) && (m[1] === "b" || S.pos[+m[2]] + 2 <= 100);
+      const who = ok ? +m[2] : o.others[0], dir = ok ? (m[1] === "f" ? 2 : -2) : -2;
+      const ev = shove(S, who, Math.max(0, Math.min(100, S.pos[who] + dir)), { e: "rock", slot, who, dir });
+      return S.over ? ev : ev.concat(piggyCheck(S, slot, live));
+    }
+    if (a.q === "fanfare") {
+      if (!o.others.includes(choice)) return [{ e: "fanfare", slot, who: -1 }].concat(piggyCheck(S, slot, live));
+      const ev = shove(S, choice, S.pos[slot], { e: "fanfare", slot, who: choice });
+      return ev.concat(piggyCheck(S, slot, live));
+    }
+    if (a.q === "cocoa") {
+      if (choice !== "sip") return [{ e: "cocoa", slot, sip: false }].concat(piggyCheck(S, slot, live));
+      S.plums[slot] = Math.min(MAXPLUMS, S.plums[slot] + 2); S.frozen[slot] = "cocoa"; S.lastV = 0;   // sipping ends the turn, six or not
+      return [{ e: "cocoa", slot, sip: true, count: S.plums[slot] }].concat(piggyCheck(S, slot, live));
+    }
     if (a.q === "piggy") {
       const ev = [];
       if (choice !== "stay" && o.carriers.includes(choice)) { S.ride[slot] = choice; ev.push({ e: "piggy", slot, on: choice }); }
@@ -105,6 +132,20 @@
       if (os.length) return ev.concat(ask(S, slot, "midnight", { others: os }));
       ev.push(...grow(S)); ev.push(...gains(S, ev[ev.length - 1].moves.map(m => m.slot)));
     }
+    if (PRESENTS.includes(S.pos[slot]) && landed.includes(slot)) {
+      const os = others(S, slot).filter(i => S.pos[i] > 0 && S.pos[i] < 100);
+      if (os.length) return ev.concat(ask(S, slot, "present", { at: S.pos[slot], others: os }));
+      ev.push(...openPresent(S, slot, slot, S.pos[slot], rnd));
+      if (S.over) return ev;
+    }
+    if (landed.includes(slot)) {
+      const p = S.pos[slot], live2 = others(S, slot).filter(i => S.pos[i] < 100);
+      if (p === SNOW && live2.length) return ev.concat(ask(S, slot, "freeze", { others: live2 }));
+      if (p === HORSE && live2.length) return ev.concat(ask(S, slot, "rock", { others: live2 }));
+      if (TRUMPETS.includes(p)) { const os = live2.filter(i => S.pos[i] !== p); if (os.length) return ev.concat(ask(S, slot, "fanfare", { others: os })); }
+      if (p === COCOA) return ev.concat(ask(S, slot, "cocoa", {}));
+      if (GLOBE.includes(p)) { ev.push(...shake(S, slot, rnd)); if (S.over) return ev; }
+    }
     return ev.concat(piggyCheck(S, slot, live));
   }
   function piggyCheck(S, slot, live) {
@@ -115,9 +156,63 @@
   }
   function finish(S, slot, live) {
     S.skipPiggy = false;
-    const again = S.lastV === 6 && !S.over;
-    S.turn = again ? slot : nextSlot(S, slot, live);
-    return [{ e: "turn", slot, turn: S.turn, again }];
+    const again = S.lastV === 6 && !S.over && !S.frozen[slot];
+    const ev = [];
+    let t = again ? slot : nextSlot(S, slot, live);
+    for (let k = 0; k < S.n && !again && S.frozen[t]; k++) {     // snowed in or sipping cocoa: miss this turn
+      ev.push({ e: "skip", slot: t, why: S.frozen[t] }); S.frozen[t] = ""; t = nextSlot(S, t, live);
+    }
+    S.turn = t;
+    return ev.concat({ e: "turn", slot, turn: S.turn, again });
+  }
+  // ---- presents: a sugarplum, a hop ahead, or a lump of coal that drops you down a row ----
+  function below(n) {               // the square straight underneath n on the board (0 = back to the start)
+    const r = Math.floor((n - 1) / 10); if (r === 0) return 0;
+    const c = r % 2 ? 9 - (n - 1) % 10 : (n - 1) % 10, r2 = r - 1;
+    return r2 * 10 + (r2 % 2 ? 9 - c : c) + 1;
+  }
+  // move someone who isn't taking the turn (a present, the rocking horse, a fanfare, the snow globe)
+  function place(S, i, target) {
+    const from = S.pos[i]; let mid = target, dest = target, kind = "go";
+    if (JUMP[mid]) {
+      dest = JUMP[mid]; kind = dest > mid ? "ladder" : "tail";
+      if (kind === "tail" && S.slipper[i]) { S.slipper[i] = false; dest = mid; kind = "saved"; }   // Clara's slipper saves the day
+    }
+    S.pos[i] = dest;
+    return { from, mid, dest, kind };
+  }
+  function settle(S, i, m) {           // what follows: losing an item to a tail, gains, or the crown
+    const ev = [];
+    if (m.kind === "tail") ev.push(...lose(S, [i]));
+    if (m.dest === 100) { S.over = true; ev.push({ e: "turn", slot: i, turn: i, win: true }); return ev; }
+    if (m.dest !== m.from && m.dest > 0) ev.push(...gains(S, [i]));
+    return ev;
+  }
+  function shove(S, i, target, base) {
+    const off = dismountAll(S, [i, ...ridersOf(S, i)]);                // any piggyback ends
+    const m = place(S, i, target);
+    return [...off, { ...base, ...m }, ...settle(S, i, m)];
+  }
+  function openPresent(S, giver, to, at, rnd) {
+    let what = ["plum", "hop", "coal"][rnd(3)];
+    if (what === "plum" && S.plums[to] >= MAXPLUMS) what = "hop";      // pockets full of sugarplums: it's a spring instead
+    const base = { e: "present", slot: giver, to, at, what };
+    if (what === "plum") { S.plums[to]++; return [{ ...base, count: S.plums[to] }]; }
+    const from = S.pos[to], h = what === "hop" ? 1 + rnd(3) : 0, target = what === "hop" ? from + h : below(from);
+    if (target > 100) return [{ ...base, h, from, mid: from, dest: from, kind: "fizz" }];   // a hop past the crown doesn't count
+    return shove(S, to, target, { ...base, h });
+  }
+  function shake(S, slot, rnd) {       // the snow globe: everyone else is jostled one square, forward or back
+    const ev = [], moves = [];
+    others(S, slot).filter(i => S.pos[i] > 0 && S.pos[i] < 100).forEach(i => {
+      let d = rnd(2) ? 1 : -1; if (S.pos[i] + d >= 100) d = -1;
+      ev.push(...dismountAll(S, [i, ...ridersOf(S, i)]));
+      moves.push({ slot: i, d, ...place(S, i, S.pos[i] + d) });
+    });
+    ev.push({ e: "globe", slot, moves });
+    moves.forEach(m => { if (m.kind === "tail") ev.push(...lose(S, [m.slot])); });
+    ev.push(...gains(S, moves.filter(m => m.dest > 0).map(m => m.slot)));
+    return ev;
   }
   function ask(S, slot, q, opts) { S.ask = { slot, q, opts }; return [{ e: "ask", slot, q, opts }]; }
   function grow(S) {
@@ -149,10 +244,22 @@
       return S.pos[best] > S.pos[me] + 2 ? best : "grow";
     }
     if (a.q === "piggy") return o.carriers[0];
+    if (a.q === "freeze") return o.others.reduce((b, i) => S.pos[i] > S.pos[b] ? i : b, o.others[0]);
+    if (a.q === "rock") {               // push whoever is furthest ahead to the worse of their two squares
+      const L = o.others.reduce((b, i) => S.pos[i] > S.pos[b] ? i : b, o.others[0]), p = S.pos[L];
+      const fwd = p + 2 <= 100 ? landing(p, 2) : 999, bk = Math.max(0, p - 2), back = JUMP[bk] || bk;
+      return (fwd < back ? "f" : "b") + L;
+    }
+    if (a.q === "fanfare") { const L = o.others.reduce((b, i) => S.pos[i] > S.pos[b] ? i : b, o.others[0]); return S.pos[L] > S.pos[me] ? L : "none"; }
+    if (a.q === "cocoa") return S.plums[me] <= 1 ? "sip" : "go";
+    if (a.q === "present") {          // the computer gives it to whoever is well ahead, otherwise opens it
+      const best = o.others.reduce((b, i) => S.pos[i] > S.pos[b] ? i : b, o.others[0]);
+      return S.pos[best] >= S.pos[me] + 10 ? best : "open";
+    }
     return null;
   }
   function wantsPlum(S, slot) { return S.plums[slot] >= PLUMCOST; }
 
-  const E = { JUMP, HOME, CLOCK, SLIPPER, PLUMS, MAXPLUMS, PLUMCOST, blank, addPlayer, restart, fix, roll, answer, auto, wantsPlum, nextSlot, landing };
+  const E = { JUMP, HOME, CLOCK, SLIPPER, PLUMS, PRESENTS, SNOW, HORSE, TRUMPETS, COCOA, GLOBE, below, MAXPLUMS, PLUMCOST, blank, addPlayer, restart, fix, roll, answer, auto, wantsPlum, nextSlot, landing };
   if (typeof module !== "undefined" && module.exports) module.exports = E; else root.LMT = E;
 })(this);
