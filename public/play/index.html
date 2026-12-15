@@ -28,8 +28,8 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{
   margin:0; min-height:100vh; font-family:var(--body); color:var(--ink);
   background-color:#033b21;
-  background-image:radial-gradient(circle, #d9aaaa 0 4.5px, transparent 5px);
-  background-size:52px 49px; background-position:0 0;
+  background-image:radial-gradient(circle, rgba(217,170,170,.26) 0 1.6px, transparent 2.2px);
+  background-size:34px 32px; background-position:0 0;
 }
 /* layout: board first, controls beside it on wide screens and below it on tall ones */
 .game{--tb:112px; --pad:clamp(8px,1.6vw,20px); --panel:clamp(270px,30vw,380px); --gap:clamp(14px,1.8vw,26px);
@@ -453,7 +453,7 @@ body.people-only .namerow .pp,body.people-only #dlgSeg button[data-n="vs"],body.
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
-const BUILD="20";   // must match the server; a page from an older build reloads itself
+const BUILD="21";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
