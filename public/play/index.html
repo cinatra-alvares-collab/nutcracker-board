@@ -239,6 +239,20 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
 .players .itm{flex:none; font-size:1rem; margin-right:2px}
 /* long commentary never pushes the roll bar off the screen */
 .stage .turnbar .status{max-height:4.1em; overflow-y:auto; overscroll-behavior:contain}
+/* character picker and person / computer switch */
+.namerow.pickrow{grid-template-columns:1fr; gap:6px; padding:8px 10px 10px}
+.namerow .pick{display:flex; gap:6px; justify-content:space-between}
+.namerow .pick .ch{flex:1; height:54px; padding:2px; border-radius:14px; border:2px solid #f3d3da; background:#fffaf6; cursor:pointer; display:grid; place-items:center; transition:transform .15s}
+.namerow .pick .ch img{height:46px; width:100%; object-fit:contain; filter:saturate(.75) opacity(.75)}
+.namerow .pick .ch[aria-pressed="true"]{border-color:var(--crimson); background:#fff0f3; box-shadow:0 0 0 2px #f6d67a inset; transform:translateY(-2px)}
+.namerow .pick .ch[aria-pressed="true"] img{filter:none}
+.namerow .pp{display:grid; grid-template-columns:1fr 1fr; gap:6px}
+.namerow .pp button{font:700 .85rem var(--serif); padding:.38em .5em; border-radius:999px; border:2px solid #f3c0ca; background:#fffaf6; color:var(--crimson); cursor:pointer}
+.namerow .pp button[aria-pressed="true"]{background:#2f7d3f; border-color:#1d5228; color:#fff}
+.namerow.cpu input{background:#f3f6ff}
+.players .cpu{flex:none; font-size:1rem; margin-right:2px}
+#namesDlg{max-height:94dvh; overflow:auto}
+#dlgSeg button[data-n="vs"]{white-space:nowrap; padding-left:.7em; padding-right:.7em}
 /* compact "Play online" box */
 .online{gap:8px; padding:10px 12px}
 .online #lobby{display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:6px; align-items:stretch}
@@ -335,7 +349,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
     <h2 id="namesTitle">Who’s playing?</h2>
     <p id="namesHint">Type a name for each character.</p>
     <div class="row" id="dlgCount"><span class="label">How many players?</span>
-      <div class="seg" id="dlgSeg"><button type="button" data-n="1">1</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button></div>
+      <div class="seg" id="dlgSeg"><button type="button" data-n="vs">Me vs 🤖</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button></div>
     </div>
     <div id="nameRows" style="display:grid; gap:10px"></div>
     <button class="go" id="namesGo" type="submit" value="ok">Let’s play</button>
@@ -574,10 +588,10 @@ function setItem(p){ p.el.querySelectorAll(".item").forEach(g=>g.setAttribute("v
   d.insertAdjacentHTML("beforeend",'<linearGradient id="itCapeRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8343f"/><stop offset=".55" stop-color="#b5121f"/><stop offset="1" stop-color="#6e0a14"/></linearGradient><linearGradient id="itCapeBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a74d8"/><stop offset=".55" stop-color="#2c3f9e"/><stop offset="1" stop-color="#18245e"/></linearGradient><linearGradient id="itGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#e2ad3c"/><stop offset="1" stop-color="#9a6418"/></linearGradient><linearGradient id="itPlume" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e9b440"/><stop offset=".6" stop-color="#fff2b8"/><stop offset="1" stop-color="#fffdf2"/></linearGradient>');
 d.insertAdjacentHTML("beforeend",'<filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#ffd76a" flood-opacity="1"/><feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".45"/></filter><filter id="lift" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".4"/></filter>');
 })();
-function figure(c,i){ const h=c.h, w=h*c.ar;
+function figure(c,ch){ const h=c.h, w=h*c.ar;
   return `<ellipse cx="0" cy="0" rx="${(w*.36).toFixed(1)}" ry="6" fill="rgba(40,10,10,.28)"/>
   <ellipse class="ring" cx="0" cy="0" rx="${(w*.48+6).toFixed(1)}" ry="11" fill="rgba(246,214,122,.35)" stroke="#f6d67a" stroke-width="3" stroke-dasharray="6 4" visibility="hidden"/>
-  <g class="lift"><g class="bob"><g class="flip">${itemLayer(c,i,"back")}<image href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}" filter="url(#lift)"/>${itemLayer(c,i,"front")}</g></g></g>
+  <g class="lift"><g class="bob"><g class="flip">${itemLayer(c,ch,"back")}<image href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}" filter="url(#lift)"/>${itemLayer(c,ch,"front")}</g></g></g>
   <g class="nametag" visibility="hidden"><rect y="4" height="36" rx="18" fill="#fdf5e8" stroke="${c.c}" stroke-width="3"/><text y="30" text-anchor="middle" font-size="26" font-weight="700" fill="${c.c}"></text></g>`; }
 function setTag(p){
   const g=p.el.querySelector(".nametag"), t=g.querySelector("text"), r=g.querySelector("rect");
@@ -623,7 +637,7 @@ function linear(p,x,y,ms){
 }
 function renderPlayers(){
   players.forEach((p,i)=>{ p.player=namesFor(i); setTag(p); });
-  playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:32px;width:auto;flex:none"><span class="who">${p.player?`<b>${esc(p.player)}</b><small>${p.name}</small>`:`<b>${p.name}</b>`}</span>${p.item?`<span class="itm" title="${ITEMNAME[i]}">✨</span>`:""}<span class="pos">${p.pos||"–"}</span></li>`).join("");
+  playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:32px;width:auto;flex:none"><span class="who">${p.player?`<b>${esc(p.player)}</b><small>${p.name}</small>`:`<b>${p.name}</b>`}</span>${p.item?`<span class="itm" title="${ITEMNAME[p.ch]}">✨</span>`:""}${p.cpu?`<span class="cpu" title="Played by the computer">🤖</span>`:""}<span class="pos">${p.pos||"–"}</span></li>`).join("");
   players.forEach((p,i)=>{ const on=i===turn&&!over&&p.pos; p.ring.setAttribute("visibility",on?"visible":"hidden"); p.el.classList.toggle("active",!!on); p.el.querySelector("image").setAttribute("filter",on?"url(#glow)":"url(#lift)"); });
   players.filter(p=>p.pos).sort((a,b)=>(a.y-b.y)||(a.i===turn?1:-1)).forEach(p=>tokensG.appendChild(p.el));
 }
@@ -656,10 +670,20 @@ function quip(kind,vars){ const a=LINES[kind]; let i=Math.floor(Math.random()*a.
   return a[i].replace(/\{(\w+)\}/g,(_,k)=>vars[k]!==undefined?vars[k]:""); }
 const steady=(kind,vars,seed)=>{ const a=LINES[kind]; return a[Math.abs(seed)%a.length].replace(/\{(\w+)\}/g,(_,k)=>vars[k]!==undefined?vars[k]:""); };
 const store={get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
-let localNames=store.get("lmt-local-names",[]), onlineNames=[];
+let localNames=store.get("lmt-local-names",[]), onlineNames=[], onlineChars=[];
+let localChars=store.get("lmt-local-chars",[0,1,2,3]), localCpu=store.get("lmt-local-cpu",[false,false,false,false]);
+function fixChars(a,n){ const out=[], used=new Set();
+  for(let i=0;i<n;i++){ let c=Array.isArray(a)?a[i]:undefined; if(!(Number.isInteger(c)&&c>=0&&c<4)||used.has(c)) c=[0,1,2,3].find(k=>!used.has(k)); out.push(c); used.add(c); }
+  return out; }
+if(!Array.isArray(localCpu)) localCpu=[false,false,false,false];
+localChars=fixChars(localChars,4);
 { const n=+store.get("lmt-count",2); if(n>=1&&n<=4) count=n; }
 if(!Array.isArray(localNames)) localNames=[];
-function namesFor(i){ return cleanName(mode==="online" ? (onlineNames[i]||"") : (localNames[i]||"")); }
+function namesFor(i){
+  if(mode==="online") return cleanName(onlineNames[i]||"");
+  const n=cleanName(localNames[i]||""); if(n) return n;
+  if(localCpu[i]){ const k=localCpu.slice(0,count).filter(Boolean).length; return k>1 ? "Computer "+(localCpu.slice(0,i+1).filter(Boolean).length) : "Computer"; }
+  return ""; }
 
 /* ---------- state ---------- */
 let mode="local", mySlot=0, code="", vacant=[], isPublic=false, pendingRoll=false;
@@ -668,12 +692,13 @@ const enqueue=fn=>{ chain=chain.then(fn).catch(e=>console.error(e)); return chai
 const netEl=document.getElementById("net");
 const setNet=h=>netEl.innerHTML=h;
 
-function build(n,pos=[],t=0,ov=false,items=[]){
+function build(n,pos=[],t=0,ov=false,items=[],chars=null){
   if(!ov) winWrap.hidden=true;
   tokensG.innerHTML=""; over=ov; turn=t; busy=false;
-  players=COLORS.slice(0,n).map((c,i)=>{
-    const g=el("g",{visibility:"hidden"},figure(c,i)); tokensG.appendChild(g);
-    const p={...c,i,pos:pos[i]||0,item:!!items[i],el:g,ring:g.querySelector(".ring"),lift:g.querySelector(".lift"),flip:g.querySelector(".flip"),x:0,y:0,dir:1}; setItem(p);
+  const chs=fixChars(chars || (mode==="local"?localChars:onlineChars), n);
+  players=chs.map((ch,i)=>{ const c=COLORS[ch];
+    const g=el("g",{visibility:"hidden"},figure(c,ch)); tokensG.appendChild(g);
+    const p={...c,i,ch,cpu:mode==="local"&&!!localCpu[i],pos:pos[i]||0,item:!!items[i],el:g,ring:g.querySelector(".ring"),lift:g.querySelector(".lift"),flip:g.querySelector(".flip"),x:0,y:0,dir:1}; setItem(p);
     if(p.pos>0){ const [x,y]=center(p.pos); p.x=x; p.y=y; setPos(p,x,y); g.setAttribute("visibility","visible"); }
     return p;
   });
@@ -683,10 +708,10 @@ function isVacant(i){ return mode!=="local" && vacant.includes(i); }
 function liveCount(){ return players.filter((p,i)=>!isVacant(i)).length; }
 function nextSlot(s){ for(let k=1;k<=players.length;k++){ const j=(s+k)%players.length; if(!isVacant(j)) return j; } return s; }
 function waitingForOpponent(){ return mode==="online" && isPublic && liveCount()<2 && players.every(p=>p.pos===0); }
-function canRoll(){ return !busy && !over && !pendingRoll && players.length>0 && (mode==="local" || (turn===mySlot && !waitingForOpponent())); }
+function canRoll(){ return !busy && !over && !pendingRoll && players.length>0 && (mode==="local" ? !(players[turn]&&players[turn].cpu) : (turn===mySlot && !waitingForOpponent())); }
 function saveLocal(){
   if(mode!=="local" || busy) return;
-  try{ sessionStorage.setItem("lmt-local-game",JSON.stringify({n:players.length,pos:players.map(p=>p.pos),items:players.map(p=>!!p.item),turn,over})); }catch(e){}
+  try{ sessionStorage.setItem("lmt-local-game",JSON.stringify({n:players.length,pos:players.map(p=>p.pos),items:players.map(p=>!!p.item),chars:players.map(p=>p.ch),turn,over})); }catch(e){}
 }
 function loadLocal(){
   try{ const g=JSON.parse(savedLocalRaw||"null");
@@ -698,7 +723,8 @@ function refresh(){
   rollBtn.disabled=!canRoll();
   if(mode==="online" && !over && !busy && players[turn]){
     rollBtn.textContent= waitingForOpponent() ? "Waiting for an opponent…" : turn===mySlot ? "Roll the die" : `${label(players[turn])}’s turn`;
-  } else rollBtn.textContent="Roll the die";
+  } else rollBtn.textContent= (mode==="local" && !over && players[turn] && players[turn].cpu) ? "Computer’s turn…" : "Roll the die";
+  if(mode==="local") cpuTurn();
   playersEl.querySelectorAll("li .tag").forEach(t=>t.remove());
   playersEl.querySelectorAll("li").forEach((li,i)=>{
     if(mode==="local") return;
@@ -848,7 +874,7 @@ winWrap.addEventListener("click",e=>{ if(e.target===winWrap) winWrap.hidden=true
 /* ---------- moves (the same on every device) ---------- */
 /* items and Drosselmeyer's midnight magic: the same rules as the server */
 const HOME=[[54],[52,69],[36,45],[14]], CLOCK=22;
-function extras(pos,items,slot,kind,rnd){
+function extras(pos,items,slot,kind,rnd,chars){
   const r={gains:[],lose:false,magic:null};
   if(kind==="tail" && items[slot]){ items[slot]=false; r.lose=true; }
   if(pos[slot]===CLOCK){
@@ -857,7 +883,7 @@ function extras(pos,items,slot,kind,rnd){
       r.magic={kind:"swap",with:o,moves:[{slot,from:a,to:b},{slot:o,from:b,to:a}]}; }
     else { const moves=[]; pos.forEach((p,i)=>{ if(p>0 && p<99){ const to=Math.min(99,p+2); moves.push({slot:i,from:p,to}); pos[i]=to; } }); r.magic={kind:"grow",moves}; }
   }
-  new Set([slot,...(r.magic?r.magic.moves.map(x=>x.slot):[])]).forEach(i=>{ if(!items[i] && (HOME[i]||[]).includes(pos[i])){ items[i]=true; r.gains.push(i); } });
+  new Set([slot,...(r.magic?r.magic.moves.map(x=>x.slot):[])]).forEach(i=>{ if(!items[i] && (HOME[chars[i]]||[]).includes(pos[i])){ items[i]=true; r.gains.push(i); } });
   return r;
 }
 
@@ -868,7 +894,7 @@ function computeMove(slot){
   else if(JUMP[target]){ dest=JUMP[target]; kind=dest>target?"ladder":"tail"; }
   const win=dest===100, again=!win&&v===6;
   const pos=players.map(q=>q.pos); pos[slot]=dest;
-  const ex=win?{gains:[],lose:false,magic:null}:extras(pos,players.map(q=>!!q.item),slot,kind,n=>Math.floor(Math.random()*n));
+  const ex=win?{gains:[],lose:false,magic:null}:extras(pos,players.map(q=>!!q.item),slot,kind,n=>Math.floor(Math.random()*n),players.map(q=>q.ch));
   return {t:"move",slot,v,from,to,dest,kind,win,again,next:(win||again)?slot:nextSlot(slot),gains:ex.gains,lose:ex.lose,magic:ex.magic};
 }
 async function doMagic(mg){
@@ -912,9 +938,9 @@ async function applyMove(m){
     }
     p.pos=m.dest; const [cx,cy]=center(m.dest); setPos(p,cx,cy);
     if(m.dest!==m.to) popIcon(m.dest);
-    if(m.lose && p.item){ p.item=false; setItem(p); msg+=` ${quip("lost",{n:nm(p),it:ITEMNAME[p.i]})}`; }
+    if(m.lose && p.item){ p.item=false; setItem(p); msg+=` ${quip("lost",{n:nm(p),it:ITEMNAME[p.ch]})}`; }
     if(m.magic){ say(msg); await sleep(2300); await doMagic(m.magic); msg=magicText(m.magic); }
-    for(const i of (m.gains||[])){ const q=players[i]; if(q && !q.item){ q.item=true; setItem(q); itemGained(q); msg+=` ${GAINLINE[q.i].replace("{n}",nm(q))}`; } }
+    for(const i of (m.gains||[])){ const q=players[i]; if(q && !q.item){ q.item=true; setItem(q); itemGained(q); msg+=` ${GAINLINE[q.ch].replace("{n}",nm(q))}`; } }
     if(m.win){ Snd.win(); over=true; busy=false; renderPlayers(); refresh(); celebrate(p);
       say(`${nm(p)} reaches the crown on 100 and rules the Land of Sweets! 👑 Press New game for another round.`); return; }
     say(msg);
@@ -968,7 +994,8 @@ function handle(m){
       break;
     case "sync": enqueue(async()=>{
       vacant=m.vacant||[]; isPublic=!!m.public; onlineNames=Array.isArray(m.names)?m.names:[];
-      if(firstSync || m.n!==players.length || players.some((p,i)=>p.pos!==m.pos[i])) build(m.n,m.pos,m.turn,m.over,m.items||[]);
+      onlineChars=Array.isArray(m.chars)?m.chars:[];
+      if(firstSync || m.n!==players.length || players.some((p,i)=>p.pos!==m.pos[i] || (onlineChars[i]!=null && p.ch!==onlineChars[i]))) build(m.n,m.pos,m.turn,m.over,m.items||[],onlineChars);
       else { turn=m.turn; over=m.over; players.forEach((p,i)=>{ p.item=!!(m.items&&m.items[i]); setItem(p); }); renderPlayers(); refresh(); }
       firstSync=false; pendingRoll=false; refresh();
       setNet(`You’re ${who(players[mySlot])} in game <strong>${code}</strong>.`);
@@ -990,12 +1017,12 @@ function goOnline(first,msg){
   if(ws && ws.readyState===1) first(); else connect(first);
 }
 const myName=()=>cleanName(store.get("lmt-my-name",""));
-function createGame(){ askMyName("create",()=>goOnline(()=>wsSend({t:"create",name:myName()}),"Setting up your game…")); }
-function quickMatch(){ askMyName("quick",()=>goOnline(()=>wsSend({t:"quick",name:myName()}),"Looking for an opponent…")); }
+function createGame(){ askMyName("create",()=>goOnline(()=>wsSend({t:"create",name:myName(),char:myChar}),"Setting up your game…")); }
+function quickMatch(){ askMyName("quick",()=>goOnline(()=>wsSend({t:"quick",name:myName(),char:myChar}),"Looking for an opponent…")); }
 function joinGame(c){
   c=(c||"").trim().toUpperCase();
   if(c.length!==4){ setNet("Type the 4-letter code your friend sent you."); return; }
-  const go=()=>goOnline(()=>wsSend({t:"join",code:c,token:getToken(c),name:myName()}),"Joining game "+c+"…");
+  const go=()=>goOnline(()=>wsSend({t:"join",code:c,token:getToken(c),name:myName(),char:myChar}),"Joining game "+c+"…");
   if(getToken(c)) go(); else askMyName("join",go);
 }
 function leave(){
@@ -1020,31 +1047,63 @@ let afterNames=null;
 function row(c,i,val,lab){
   return `<div class="namerow"><img src="${c.src}" alt=""><label>${lab}<input data-i="${i}" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Name" value="${esc(val)}"></label></div>`;
 }
+let dlgChars=[0,1,2,3], dlgCpu=[false,false,false,false], myChar=Number(store.get("lmt-my-char",0))||0;
+function picker(sel,i){ return `<div class="pick" role="group" aria-label="Choose a character">${COLORS.map((c,k)=>`<button type="button" class="ch" data-row="${i}" data-ch="${k}" aria-pressed="${k===sel}" title="${c.name}"><img src="${c.src}" alt="${c.name}"></button>`).join("")}</div>`; }
+function localRow(i,val){
+  const ch=dlgChars[i], c=COLORS[ch], cpu=!!dlgCpu[i];
+  return `<div class="namerow pickrow${cpu?" cpu":""}">${picker(ch,i)}
+    <label>${cpu?"The computer plays":"Plays"} the ${c.name}<input data-i="${i}" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="${cpu?"Computer":"Name"}" value="${esc(val)}"></label>
+    <div class="pp" role="group" aria-label="Who plays"><button type="button" data-row="${i}" data-cpu="0" aria-pressed="${!cpu}">Person</button><button type="button" data-row="${i}" data-cpu="1" aria-pressed="${cpu}">🤖 Computer</button></div></div>`;
+}
+function onlineRow(val,lab,canPick){
+  const c=COLORS[myChar];
+  return `<div class="namerow${canPick?" pickrow":""}">${canPick?picker(myChar,"me"):`<img src="${c.src}" alt="">`}<label>${lab}<input data-i="0" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Name" value="${esc(val)}"></label></div>`;
+}
 function openDlg(){ if(dlg.open){ const f=rowsEl.querySelector("input"); if(f) f.focus(); return; } try{ dlg.showModal(); }catch(e){ dlg.setAttribute("open",""); } const f=rowsEl.querySelector("input"); if(f){ setTimeout(()=>{ f.focus(); f.select(); },60); } }
 function setCount(n){
   count=n; store.set("lmt-count",n);
-  document.querySelectorAll("#countSeg button,#dlgSeg button").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.n===n?"true":"false"));
+  document.querySelectorAll("#countSeg button").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.n===n?"true":"false"));
+}
+function drawLocalRows(keepTyped){
+  const typed=keepTyped?[...rowsEl.querySelectorAll("input")].map(x=>x.value):[];
+  rowsEl.innerHTML=Array.from({length:count},(_,i)=>localRow(i,typed[i]!=null?typed[i]:(localNames[i]||""))).join("");
+  const vs=count===2 && !dlgCpu[0] && dlgCpu[1];
+  document.querySelectorAll("#dlgSeg button").forEach(x=>x.setAttribute("aria-pressed", x.dataset.n==="vs" ? String(vs) : String(!vs && +x.dataset.n===count)));
 }
 function askLocalNames(){
   if(mode!=="local") return askMyName("rename",null);
   afterNames="local"; document.getElementById("dlgCount").hidden=false; setCount(count);
-  const typed=[...rowsEl.querySelectorAll("input")].map(x=>x.value);
-  hintEl.textContent= count===1 ? "Type your name. It shows under your character on the board." : "Type a name for each player. Each name shows under that character on the board.";
-  rowsEl.innerHTML=COLORS.slice(0,count).map((c,i)=>row(c,i,(dlg.open&&typed[i]!=null)?typed[i]:(localNames[i]||""),`Plays the ${c.name}`)).join("");
+  if(!dlg.open){ dlgChars=fixChars(players.length?players.map(p=>p.ch).concat(localChars.slice(players.length)):localChars,4); dlgCpu=localCpu.slice(0,4); }
+  hintEl.textContent="Pick a character for each player, and whether a person or the computer plays it.";
+  drawLocalRows(dlg.open);
   goBtn.textContent="Let’s play"; openDlg();
 }
 function askMyName(kind,then){
   afterNames={kind,then}; document.getElementById("dlgCount").hidden=true;
-  const lab= kind==="create" ? "You’ll play the Nutcracker" : kind==="rename" ? `You play the ${players[mySlot]?players[mySlot].name:"game"}` : "Your name";
-  hintEl.textContent= kind==="rename" ? "Change how your name shows to everyone in this game." : "Your name shows under your character, so the other players know who’s who.";
-  rowsEl.innerHTML=row(COLORS[kind==="create"?0:(kind==="rename"?mySlot:0)]||COLORS[0],0,myName(),lab);
-  if(kind!=="create" && kind!=="rename") rowsEl.querySelector("img").style.visibility="hidden";
+  const pick= kind==="create" || kind==="quick" || kind==="join";
+  const lab= kind==="rename" ? `You play the ${players[mySlot]?players[mySlot].name:"game"}` : "Your name";
+  hintEl.textContent= kind==="rename" ? "Change how your name shows to everyone in this game." : "Pick your character and type your name. If someone in the game already has that character, you’ll get another one.";
+  rowsEl.innerHTML= kind==="rename" ? row(players[mySlot]||COLORS[0],0,myName(),lab) : onlineRow(myName(),lab,pick);
   goBtn.textContent= kind==="quick" ? "Find an opponent" : kind==="create" ? "Create the game" : kind==="join" ? "Join the game" : "Save";
   openDlg();
 }
+rowsEl.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  if(b.classList.contains("ch")){
+    const k=+b.dataset.ch;
+    if(b.dataset.row==="me"){ myChar=k; rowsEl.querySelectorAll(".ch").forEach(x=>x.setAttribute("aria-pressed",String(+x.dataset.ch===k))); return; }
+    const i=+b.dataset.row, j=dlgChars.indexOf(k);
+    if(j>=0 && j!==i && j<count) dlgChars[j]=dlgChars[i];      // someone else had it: swap with them
+    else if(j>=0 && j!==i) dlgChars[j]=dlgChars[i];
+    dlgChars[i]=k; drawLocalRows(true); return;
+  }
+  if(b.dataset.cpu!=null){ dlgCpu[+b.dataset.row]=b.dataset.cpu==="1"; drawLocalRows(true); }
+});
 document.getElementById("dlgSeg").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b||mode!=="local") return;
-  setCount(+b.dataset.n); newGame(); askLocalNames();
+  if(b.dataset.n==="vs"){ dlgCpu=[false,true,false,false]; setCount(2); }
+  else { dlgCpu=[false,false,false,false]; setCount(+b.dataset.n); }
+  drawLocalRows(true);
 });
 rowsEl.addEventListener("keydown",e=>{
   if(e.key!=="Enter" || !e.target.matches("input")) return;
@@ -1058,8 +1117,13 @@ dlg.addEventListener("close",()=>{
   if(!submitted || !job) return;
   if(job==="local"){
     vals.forEach((v,i)=>localNames[i]=v); store.set("lmt-local-names",localNames);
+    const chs=fixChars(dlgChars,4), samePeople=players.length===count && players.every((p,i)=>p.ch===chs[i]);
+    localChars=chs; localCpu=dlgCpu.slice(0,4); store.set("lmt-local-chars",localChars); store.set("lmt-local-cpu",localCpu);
+    if(samePeople) players.forEach((p,i)=>p.cpu=!!localCpu[i]);
+    else build(count,players.length===count?players.map(p=>p.pos):[],players.length===count?turn:0,players.length===count?over:false,players.length===count?players.map(p=>p.item):[],localChars);
     renderPlayers(); refresh(); prompt0(); return;
   }
+  if(job.kind!=="rename") store.set("lmt-my-char",myChar);
   store.set("lmt-my-name",vals[0]||"");
   if(job.kind==="rename"){ wsSend({t:"name",name:vals[0]||""}); return; }
   if(job.then) job.then();
@@ -1075,9 +1139,15 @@ rollBtn.addEventListener("click",()=>{
     setTimeout(()=>{ if(pendingRoll){ pendingRoll=false; refresh(); } },3000);
     return;
   }
-  const mv=computeMove(turn);
-  enqueue(async()=>{ await applyMove(mv); refresh(); });
+  localRoll();
 });
+function localRoll(){ const mv=computeMove(turn); enqueue(async()=>{ await applyMove(mv); refresh(); }); }
+let cpuTimer=null;
+function cpuTurn(){
+  clearTimeout(cpuTimer);
+  if(mode!=="local" || over || busy || !players[turn] || !players[turn].cpu || (dlg && dlg.open)) return;
+  const t=turn; cpuTimer=setTimeout(()=>{ if(mode==="local" && !over && !busy && turn===t && players[t] && players[t].cpu && !(dlg&&dlg.open)) localRoll(); },reduce?150:1200);
+}
 const musicBtn=document.getElementById("musicBtn"), sfxBtn=document.getElementById("sfxBtn");
 musicBtn.addEventListener("click",()=>{ const on=Snd.toggleMusic(); musicBtn.setAttribute("aria-pressed",on); musicBtn.textContent=on?"♪ Pause the March":"♪ Play the March"; });
 ["touchend","pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>Snd.resume(),{passive:true}));
@@ -1123,7 +1193,7 @@ if(qp.get("join")){ document.getElementById("codeIn").value=qp.get("join").toUpp
 else if(qp.has("quick")){ try{ history.replaceState(null,"","/play/"); }catch(e){} quickMatch(); }
 else if(qp.has("create")){ try{ history.replaceState(null,"","/play/"); }catch(e){} createGame(); }
 else { const g=loadLocal();
-  if(g && (g.pos.some(v=>v>0) || localNames.slice(0,g.n).some(Boolean))){ setCount(g.n); build(g.n,g.pos,Math.min(g.turn,g.n-1),!!g.over,Array.isArray(g.items)?g.items:[]); prompt0();
+  if(g && (g.pos.some(v=>v>0) || localNames.slice(0,g.n).some(Boolean))){ setCount(g.n); build(g.n,g.pos,Math.min(g.turn,g.n-1),!!g.over,Array.isArray(g.items)?g.items:[],Array.isArray(g.chars)?g.chars:null); prompt0();
     const w=players.find(p=>p.pos===100); if(over && w) say(`${nm(w)} reaches the crown on 100 and rules the Land of Sweets! 👑 Press New game for another round.`); }
   else askLocalNames(); }
 })();
