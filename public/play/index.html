@@ -260,6 +260,8 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
 #plumBtn[aria-pressed="true"]{background:#8e3aa6; border-color:#5d1f74; color:#fff}
 .choices{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
 .choices .q{width:100%; font:700 .9rem var(--serif); color:var(--crimson)}
+.choices.pulse{animation:choicePulse 1.2s ease-out}
+@keyframes choicePulse{0%{transform:scale(.96); box-shadow:0 0 0 0 rgba(246,214,122,.9); border-radius:16px} 50%{transform:scale(1.02); box-shadow:0 0 0 10px rgba(246,214,122,.35)} 100%{transform:none; box-shadow:0 0 0 0 rgba(246,214,122,0)}}
 .choices button{font:700 .9rem var(--serif); padding:.45em .85em; border-radius:999px; border:2px solid var(--crimson); background:#fff8f2; color:var(--crimson); cursor:pointer; box-shadow:0 2px 0 #e7a3b0}
 .choices button.big{background:var(--crimson); color:#fff; border-color:#8e1424}
 .choices .dd{display:inline-grid; place-items:center; width:1.5em; height:1.5em; border-radius:6px; background:#fff; color:var(--crimson); margin-right:2px}
@@ -391,11 +393,12 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
   </form>
 </dialog>
 
-<script src="/engine.js?v=1"></script>
+<script src="/engine.js?v=2"></script>
 <script>
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
+const BUILD="8";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -716,7 +719,7 @@ const LINES={
   plum:["🍬 {n} munches a sugarplum and rolls two dice: {a} and {b}. Which one?","Sugarplum power! {n} rolls a {a} and a {b}."],
   riders:["{r} rides along on their back!","{r} clings on for the ride!"],
   tailwait:["Eek! {n} lands on a mouse tail at {to}…","Uh-oh, a mouse tail at {to}! {n} reaches for the slipper…"],
-  shield:["👠 {n} hurls Clara’s slipper! The mouse scurries off and {n} stays on {at}.","Thwack! {n}’s slipper bonks the mouse. Safe on {at}!"],
+  shield:["👠 {n} hurls the slipper! The mouse scurries off and {n} stays on {at}.","Thwack! {n}’s slipper bonks the mouse. Safe on {at}!"],
   slipper:["👠 {n} picks up Clara’s slipper. Save it to stop a mouse tail!"],
   gotplum:["🍬 {n} pockets a sugarplum ({c}). Use it to roll two dice and pick one.","Ooh, a sugarplum for {n}! That makes {c}."],
   piggy:["🐴 {n} hops onto {c}’s back for a free ride!","{n} climbs aboard {c}. Giddy-up!"],
@@ -798,6 +801,11 @@ function refresh(){
   if(mode==="online" && !over && !busy && players[turn]){
     rollBtn.textContent= waitingForOpponent() ? "Waiting for an opponent…" : turn===mySlot ? "Roll the die" : `${label(players[turn])}’s turn`;
   } else rollBtn.textContent= (mode==="local" && !over && players[turn] && players[turn].cpu) ? "Computer’s turn…" : "Roll the die";
+  // a choice is waiting: say so on the button, so it never just looks stuck
+  if(asking && !over && players[asking.slot]){
+    const who=players[asking.slot];
+    rollBtn.textContent= mine(asking.slot) ? "Choose an option below" : (who.cpu ? "Computer is choosing…" : `${label(who)} is choosing…`);
+  }
   if(mode==="local") cpuTurn();
   const cur=players[turn], havePlums=canRoll() && cur && cur.plums>0;
   plumBtn.hidden=!havePlums; if(!havePlums) plumOn=false;
@@ -1063,11 +1071,14 @@ function showChoices(){
   if(a.q==="piggy") h=o.carriers.map(i=>B(i,`Hop on ${esc(label(players[i]))}’s back`,"big")).join("")+B("stay","Stay here");
   const title={pick:"Pick a die",shield:"A mouse tail! Throw Clara’s slipper?",midnight:"Midnight! Your choice:",piggy:"Piggyback?"}[a.q];
   choicesEl.innerHTML=`<span class="q">${title}</span>`+h; choicesEl.hidden=false;
+  choicesEl.classList.remove("pulse"); void choicesEl.offsetWidth; choicesEl.classList.add("pulse");
+  refresh();
+  try{ const r=choicesEl.getBoundingClientRect(); if(r.bottom>innerHeight || r.top<0) choicesEl.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
   const f=choicesEl.querySelector("button"); if(f && !matchMedia("(hover:none)").matches) f.focus({preventScroll:true});
 }
 choicesEl.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b || !asking) return;
-  const choice=JSON.parse(b.dataset.c), a=asking; asking=null; choicesEl.hidden=true; Snd.resume();
+  const choice=JSON.parse(b.dataset.c), a=asking; asking=null; choicesEl.hidden=true; Snd.resume(); refresh();
   if(mode==="online"){ wsSend({t:"answer",choice}); return; }
   localAnswer(a.slot,choice);
 });
@@ -1111,6 +1122,7 @@ function connect(first){
 function handle(m){
   switch(m.t){
     case "welcome":
+      if(m.build && m.build!==BUILD){ setNet("A new version of the game is ready. Refreshing…"); setTimeout(()=>location.reload(),600); return; }
       mode="online"; mySlot=m.slot; code=m.code; isPublic=!!m.public; firstSync=true;
       putToken(code,m.token); showInGame();
       try{ history.replaceState(null,"","/play/?join="+code); }catch(e){}
@@ -1300,6 +1312,9 @@ dlg.addEventListener("close",()=>{
 document.getElementById("namesBtn").addEventListener("click",()=>{ if(mode==="online") askMyName("rename",null); else askLocalNames(); });
 
 /* ---------- controls ---------- */
+document.querySelector(".rollcol").addEventListener("click",e=>{
+  if(e.target===rollBtn && rollBtn.disabled && asking && mine(asking.slot)){ choicesEl.classList.remove("pulse"); void choicesEl.offsetWidth; choicesEl.classList.add("pulse"); }
+},true);
 rollBtn.addEventListener("click",()=>{
   Snd.resume();
   if(!canRoll()) return;
