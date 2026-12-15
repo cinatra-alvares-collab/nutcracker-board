@@ -12,9 +12,9 @@
 
   function blank(n, chars) {
     return { n, chars: chars.slice(0, n), pos: Array(n).fill(0), items: Array(n).fill(false), plums: Array(n).fill(0),
-             slipper: Array(n).fill(false), ride: Array(n).fill(-1), turn: 0, over: false, ask: null, lastV: 0 };
+             slipper: Array(n).fill(false), ride: Array(n).fill(-1), cool: Array(n).fill(false), turn: 0, over: false, ask: null, lastV: 0, skipPiggy: false };
   }
-  function addPlayer(S, ch) { S.n++; S.chars.push(ch); S.pos.push(0); S.items.push(false); S.plums.push(0); S.slipper.push(false); S.ride.push(-1); }
+  function addPlayer(S, ch) { fix(S); S.n++; S.chars.push(ch); S.pos.push(0); S.items.push(false); S.plums.push(0); S.slipper.push(false); S.ride.push(-1); S.cool.push(false); }
   function restart(S) { const t = blank(S.n, S.chars); Object.assign(S, t); }
   function fix(S) {           // make an old or partial saved state whole
     const n = S.n | 0, def = blank(n, S.chars || [0, 1, 2, 3, 4, 5]);
@@ -29,6 +29,8 @@
   function roll(S, slot, usePlum, rnd, live) {
     if (S.over || S.ask || S.turn !== slot) return null;
     const ev = [];
+    fix(S);
+    S.skipPiggy = !!S.cool[slot]; S.cool[slot] = false;      // just had a piggyback ride: no piggyback this roll
     if (S.ride[slot] >= 0) { ev.push({ e: "dismount", slot, from: S.ride[slot] }); S.ride[slot] = -1; }
     if (usePlum && S.plums[slot] >= PLUMCOST) {
       S.plums[slot] -= PLUMCOST;
@@ -81,6 +83,7 @@
     const base = { e: "move", slot, v, from, to, riders, plum: !!(extra && extra.plum) };
     if (kind === "tail" && S.slipper[slot]) {           // Clara's slipper: wait at the tail and let the player choose
       [slot, ...riders].forEach(i => S.pos[i] = to);
+      if (riders.length) { S.skipPiggy = true; riders.forEach(r => S.cool[r] = true); }
       return [{ ...base, dest: to, kind: "tailwait", tailTo: dest }, ...ask(S, slot, "shield", { at: to, dest, riders })];
     }
     if (dest === 100 && riders.length) {               // only one can wear the crown: riders hop off first
@@ -88,6 +91,7 @@
       return [...off, ...moveBy(S, slot, v, rnd, live, extra)];
     }
     [slot, ...riders].forEach(i => S.pos[i] = dest);
+    if (riders.length) { S.skipPiggy = true; riders.forEach(r => S.cool[r] = true); }   // the ride is over: nobody hops straight back on
     const ev = [{ ...base, dest, kind }];
     if (kind === "tail") ev.push(...lose(S, [slot, ...riders]));
     ev.push(...dismountAll(S, riders));
@@ -105,11 +109,12 @@
   }
   function piggyCheck(S, slot, live) {
     const p = S.pos[slot];
-    const carriers = p > 0 && p < 100 && S.ride[slot] < 0 ? others(S, slot).filter(i => S.pos[i] === p && S.ride[i] < 0) : [];
+    const carriers = p > 0 && p < 100 && S.ride[slot] < 0 && !S.skipPiggy ? others(S, slot).filter(i => S.pos[i] === p && S.ride[i] < 0) : [];
     if (carriers.length) return ask(S, slot, "piggy", { carriers });
     return finish(S, slot, live);
   }
   function finish(S, slot, live) {
+    S.skipPiggy = false;
     const again = S.lastV === 6 && !S.over;
     S.turn = again ? slot : nextSlot(S, slot, live);
     return [{ e: "turn", slot, turn: S.turn, again }];
