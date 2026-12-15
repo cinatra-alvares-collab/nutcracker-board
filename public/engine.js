@@ -5,12 +5,14 @@
   "use strict";
   // the castle's enchanted staircases: every visit swings the ladders and tails to the next layout
   const LAYOUTS = [
-    { 3: 24, 40: 59, 46: 65, 68: 89, 81: 62, 99: 19, 74: 53, 31: 6 },
-    { 3: 23, 40: 60, 46: 66, 68: 88, 81: 61, 99: 20, 74: 54, 31: 15 },
-    { 4: 24, 39: 59, 45: 65, 68: 89, 81: 63, 99: 21, 74: 52, 31: 5 },
-    { 3: 37, 40: 60, 45: 65, 68: 88, 81: 59, 99: 20, 74: 55, 31: 15 }];
+    { 3: 24, 40: 59, 46: 65, 68: 89, 81: 62, 99: 19, 74: 53, 31: 6, 95: 75 },
+    { 3: 23, 40: 60, 46: 66, 68: 88, 81: 61, 99: 20, 74: 54, 31: 15, 95: 85 },
+    { 4: 24, 39: 59, 45: 65, 68: 89, 81: 62, 99: 21, 74: 52, 31: 5, 95: 76 },
+    { 3: 37, 40: 60, 45: 65, 68: 88, 81: 59, 99: 20, 74: 55, 31: 15, 95: 85 }];
   const JUMP = LAYOUTS[0];
   const CASTLE = [33, 34, 47];
+  const TREE_LOW = [57, 58], TREE_TOP = [63, 64];   // shake the tree / presents under the tree
+  const MAXORN = 8;
   const jumps = S => LAYOUTS[(S && S.layout) | 0] || JUMP;
   // where each character appears on the board: Nutcracker (his crown), Sugar Plum Fairy, Toy Drummer, Swan Princess, Clara (her slipper), Fritz (the toy drums)
   const HOME = [[54], [52, 69], [36, 45], [14], [12], [28, 98]];
@@ -22,13 +24,17 @@
 
   function blank(n, chars) {
     return { n, chars: chars.slice(0, n), pos: Array(n).fill(0), items: Array(n).fill(false), plums: Array(n).fill(0),
-             slipper: Array(n).fill(false), ride: Array(n).fill(-1), cool: Array(n).fill(false), frozen: Array(n).fill(""), layout: 0, turn: 0, over: false, ask: null, lastV: 0, skipPiggy: false };
+             slipper: Array(n).fill(false), ride: Array(n).fill(-1), cool: Array(n).fill(false), frozen: Array(n).fill(""), layout: 0, orn: [], turn: 0, over: false, ask: null, lastV: 0, skipPiggy: false };
   }
   function addPlayer(S, ch) { fix(S); S.n++; S.chars.push(ch); S.pos.push(0); S.items.push(false); S.plums.push(0); S.slipper.push(false); S.ride.push(-1); S.cool.push(false); S.frozen.push(""); }
   function restart(S) { const t = blank(S.n, S.chars); Object.assign(S, t); }
   function fix(S) {           // make an old or partial saved state whole
     const n = S.n | 0, def = blank(n, S.chars || [0, 1, 2, 3, 4, 5]);
-    for (const k of Object.keys(def)) if (S[k] === undefined || (Array.isArray(def[k]) && (!Array.isArray(S[k]) || S[k].length !== n))) S[k] = def[k];
+    for (const k of Object.keys(def)) {
+      if (S[k] === undefined) { S[k] = def[k]; continue; }
+      if (k === "orn") { if (!Array.isArray(S.orn)) S.orn = []; continue; }          // ornaments: any number, not one per player
+      if (Array.isArray(def[k]) && (!Array.isArray(S[k]) || S[k].length !== n)) S[k] = def[k];
+    }
     return S;
   }
   const others = (S, slot) => S.pos.map((p, i) => i).filter(i => i !== slot);
@@ -105,6 +111,13 @@
       S.plums[slot] = Math.min(MAXPLUMS, S.plums[slot] + 2); S.frozen[slot] = "cocoa"; S.lastV = 0;   // sipping ends the turn, six or not
       return [{ e: "cocoa", slot, sip: true, count: S.plums[slot] }].concat(piggyCheck(S, slot, live));
     }
+    if (a.q === "tree") {              // three boxes under the tree: what's in which is decided only now
+      const boxes = ["plum", "hop", "coal"];
+      for (let i = 2; i > 0; i--) { const j = rnd(i + 1); [boxes[i], boxes[j]] = [boxes[j], boxes[i]]; }
+      const box = [0, 1, 2].includes(choice) ? choice : 1;
+      const ev = openPresent(S, slot, slot, o.at, rnd, boxes[box], { tree: true, boxes, box });
+      return S.over ? ev : ev.concat(piggyCheck(S, slot, live));
+    }
     if (a.q === "piggy") {
       const ev = [];
       if (choice !== "stay" && o.carriers.includes(choice)) { S.ride[slot] = choice; ev.push({ e: "piggy", slot, on: choice }); }
@@ -159,6 +172,8 @@
       if (TRUMPETS.includes(p)) { const os = live2.filter(i => S.pos[i] !== p); if (os.length) return ev.concat(ask(S, slot, "fanfare", { others: os })); }
       if (p === COCOA) return ev.concat(ask(S, slot, "cocoa", {}));
       if (GLOBE.includes(p)) { ev.push(...shake(S, slot, rnd)); if (S.over) return ev; }
+      if (TREE_LOW.includes(p)) ev.push(...shakeTree(S, slot, rnd));
+      if (TREE_TOP.includes(p)) return ev.concat(ask(S, slot, "tree", { at: p }));
       if (CASTLE.includes(p)) { const from = S.layout | 0; S.layout = (from + 1) % LAYOUTS.length; ev.push({ e: "swing", slot, from, layout: S.layout }); }
     }
     return ev.concat(piggyCheck(S, slot, live));
@@ -208,14 +223,23 @@
     const m = place(S, i, target);
     return [...off, { ...base, ...m }, ...settle(S, i, m)];
   }
-  function openPresent(S, giver, to, at, rnd) {
-    let what = ["plum", "hop", "coal"][rnd(3)];
+  function openPresent(S, giver, to, at, rnd, forced, extra) {
+    let what = forced || ["plum", "hop", "coal"][rnd(3)];
     if (what === "plum" && S.plums[to] >= MAXPLUMS) what = "hop";      // pockets full of sugarplums: it's a spring instead
-    const base = { e: "present", slot: giver, to, at, what };
+    const base = { e: "present", slot: giver, to, at, what, ...(extra || {}) };
     if (what === "plum") { S.plums[to]++; return [{ ...base, count: S.plums[to] }]; }
     const from = S.pos[to], h = what === "hop" ? 1 + rnd(3) : 0, target = what === "hop" ? from + h : below(from);
     if (target > 100) return [{ ...base, h, from, mid: from, dest: from, kind: "fizz" }];   // a hop past the crown doesn't count
     return shove(S, to, target, { ...base, h });
+  }
+  // shaking the tree: ornaments fall onto quiet squares nearby; landing on one later gives a sugarplum
+  function shakeTree(S, slot, rnd) {
+    const J = jumps(S), busy = new Set([CLOCK, SLIPPER, ...PRESENTS, SNOW, HORSE, ...TRUMPETS, COCOA, ...GLOBE, ...CASTLE, ...TREE_LOW, ...TREE_TOP, ...PLUMS, 100, ...S.orn,
+      ...Object.keys(J).map(Number), ...Object.values(J)]);
+    const free = []; for (let q = 41; q <= 80; q++) if (!busy.has(q)) free.push(q);
+    const drops = [];
+    for (let k = 0; k < 3 && free.length && S.orn.length < MAXORN; k++) { const q = free.splice(rnd(free.length), 1)[0]; drops.push(q); S.orn.push(q); }
+    return [{ e: "shake", slot, drops }];
   }
   function shake(S, slot, rnd) {       // the snow globe: everyone else is jostled one square, forward or back
     const ev = [], moves = [];
@@ -246,6 +270,7 @@
       if (!S.items[i] && (HOME[S.chars[i]] || []).includes(p)) { S.items[i] = true; ev.push({ e: "gain", slot: i, what: "item" }); }
       if (p === SLIPPER && !S.slipper[i]) { S.slipper[i] = true; ev.push({ e: "gain", slot: i, what: "slipper" }); }
       if (PLUMS.includes(p) && S.plums[i] < MAXPLUMS) { S.plums[i]++; ev.push({ e: "gain", slot: i, what: "plum", count: S.plums[i] }); }
+      if (S.orn && S.orn.includes(p) && S.plums[i] < MAXPLUMS) { S.orn = S.orn.filter(q => q !== p); S.plums[i]++; ev.push({ e: "gain", slot: i, what: "ornament", at: p, count: S.plums[i] }); }
     });
     return ev;
   }
@@ -269,6 +294,7 @@
     }
     if (a.q === "fanfare") { const L = o.others.reduce((b, i) => S.pos[i] > S.pos[b] ? i : b, o.others[0]); return S.pos[L] > S.pos[me] ? L : "none"; }
     if (a.q === "cocoa") return S.plums[me] <= 1 ? "sip" : "go";
+    if (a.q === "tree") return 1;
     if (a.q === "present") {          // the computer gives it to whoever is well ahead, otherwise opens it
       const best = o.others.reduce((b, i) => S.pos[i] > S.pos[b] ? i : b, o.others[0]);
       return S.pos[best] >= S.pos[me] + 10 ? best : "open";
@@ -277,6 +303,6 @@
   }
   function wantsPlum(S, slot) { return S.plums[slot] >= PLUMCOST; }
 
-  const E = { JUMP, LAYOUTS, CASTLE, jumps, HOME, CLOCK, SLIPPER, PLUMS, PRESENTS, SNOW, HORSE, TRUMPETS, COCOA, GLOBE, below, MAXPLUMS, PLUMCOST, blank, addPlayer, restart, fix, roll, answer, auto, wantsPlum, nextSlot, landing };
+  const E = { JUMP, LAYOUTS, CASTLE, TREE_LOW, TREE_TOP, jumps, HOME, CLOCK, SLIPPER, PLUMS, PRESENTS, SNOW, HORSE, TRUMPETS, COCOA, GLOBE, below, MAXPLUMS, PLUMCOST, blank, addPlayer, restart, fix, roll, answer, auto, wantsPlum, nextSlot, landing };
   if (typeof module !== "undefined" && module.exports) module.exports = E; else root.LMT = E;
 })(this);
