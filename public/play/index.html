@@ -295,6 +295,8 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
 .stage .turnbar.asking .rollcol{width:auto}
 .turnbar.asking .status{display:none}
 .choices button.chip{white-space:nowrap}
+.flash{animation:hintflash .9s}
+@keyframes hintflash{0%,60%{color:#b3122a; font-weight:700}100%{}}
 .choices .cgroup,.choices .chips{display:contents}
 .choices .clbl{font:italic 700 .85rem var(--serif); color:#7a4a40}
 .choices .chips{display:flex; flex-wrap:wrap; gap:6px}
@@ -1544,7 +1546,9 @@ rowsEl.addEventListener("click",e=>{
     else if(j>=0 && j!==i) dlgChars[j]=dlgChars[i];
     dlgChars[i]=k; drawLocalRows(true); return;
   }
-  if(b.dataset.cpu!=null){ dlgCpu[+b.dataset.row]=b.dataset.cpu==="1"; drawLocalRows(true); }
+  if(b.dataset.cpu!=null){ const r=+b.dataset.row, want=b.dataset.cpu==="1";
+    if(want && Array.from({length:count},(_,i)=>i===r||!!dlgCpu[i]).every(Boolean)){ hintEl.textContent="At least one person has to play: the computer can’t play itself."; hintEl.classList.remove("flash"); void hintEl.offsetWidth; hintEl.classList.add("flash"); return; }
+    dlgCpu[r]=want; drawLocalRows(true); }
 });
 document.getElementById("dlgSeg").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b||mode!=="local") return;
@@ -1563,6 +1567,7 @@ dlg.addEventListener("close",()=>{
   const job=afterNames; afterNames=null;
   if(!submitted || !job) return;
   if(job==="local"){
+    if(Array.from({length:count},(_,i)=>!!dlgCpu[i]).every(Boolean)) dlgCpu[0]=false;   // never a game of only computers
     for(let i=0;i<count;i++) localNames[i]= dlgCpu[i] ? "" : (vals[i]||""); store.set("lmt-local-names",localNames);
     const chs=fixChars(dlgChars,6), samePeople=players.length===count && players.every((p,i)=>p.ch===chs[i]);
     localChars=chs; localCpu=dlgCpu.slice(0,6); store.set("lmt-local-chars",localChars); store.set("lmt-local-cpu",localCpu); setCount(count);
@@ -1652,6 +1657,8 @@ const qp=new URLSearchParams(location.search);
 if(qp.get("join")){ document.getElementById("codeIn").value=qp.get("join").toUpperCase(); joinGame(qp.get("join")); }
 else if(qp.has("quick")){ try{ history.replaceState(null,"","/play/"); }catch(e){} quickMatch(); }
 else if(qp.has("create")){ try{ history.replaceState(null,"","/play/"); }catch(e){} createGame(); }
+else if(qp.has("phone")){ try{ history.replaceState(null,"","/play/"); }catch(e){}   // a fresh game for people passing one phone round
+  localCpu=[false,false,false,false,false,false]; store.set("lmt-local-cpu",localCpu); newLocalState(); newGame(); askLocalNames(); }
 else if(qp.has("computer")){ try{ history.replaceState(null,"","/play/"); }catch(e){}
   localCpu=[false,true,false,false,false,false]; store.set("lmt-local-cpu",localCpu); setCount(2); newGame(); askLocalNames(); }
 else { const g=loadLocal();
