@@ -290,6 +290,22 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
 @keyframes choicePulse{0%{transform:scale(.96); box-shadow:0 0 0 0 rgba(246,214,122,.9); border-radius:16px} 50%{transform:scale(1.02); box-shadow:0 0 0 10px rgba(246,214,122,.35)} 100%{transform:none; box-shadow:0 0 0 0 rgba(246,214,122,0)}}
 .choices button{font:700 .9rem var(--serif); padding:.45em .85em; border-radius:999px; border:2px solid var(--crimson); background:#fff8f2; color:var(--crimson); cursor:pointer; box-shadow:0 2px 0 #e7a3b0}
 .choices button.big{background:var(--crimson); color:#fff; border-color:#8e1424}
+/* while a choice is waiting, the choices get the room: no roll button, one line of commentary */
+.turnbar.asking #rollBtn,.turnbar.asking #plumBtn{display:none}
+.stage .turnbar.asking .rollcol{width:auto}
+.turnbar.asking .status{display:none}
+.choices button.chip{white-space:nowrap}
+.choices .cgroup,.choices .chips{display:contents}
+.choices .clbl{font:italic 700 .85rem var(--serif); color:#7a4a40}
+.choices .chips{display:flex; flex-wrap:wrap; gap:6px}
+.choices button.chip{display:inline-flex; align-items:center; gap:5px; padding:.28em .7em .28em .35em; font-size:.85rem}
+.choices button.chip img,.choices .rname img{height:22px; width:22px; object-fit:contain}
+.choices button.chip small,.choices .rname small{font:600 .72rem var(--body); color:#9a6a60; margin-left:2px}
+.choices .rockgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:6px 14px; width:100%}
+.choices .rockrow{display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:5px}
+.choices .rname{display:inline-flex; align-items:center; gap:4px; font:700 .85rem var(--serif); color:var(--crimson); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.choices button.mini{padding:.22em .55em; font-size:.8rem}
+.choices.watch button.chosen.chip,.choices.watch button.chosen.mini{transform:scale(1.08)}
 .choices .dd{display:inline-grid; place-items:center; width:1.5em; height:1.5em; border-radius:6px; background:#fff; color:var(--crimson); margin-right:2px}
 @media (orientation:landscape) and (max-height:560px) and (min-width:600px){ .stage .turnbar .saycol{flex:1; min-height:0; overflow-y:auto; width:100%} .choices button{font-size:.8rem; padding:.35em .6em} .rollcol{width:100%} }
 /* nudge + leaderboard */
@@ -330,7 +346,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
       <radialGradient id="o3" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0f5"/><stop offset=".3" stop-color="#f27aa0"/><stop offset="1" stop-color="#8a2148"/></radialGradient>
       <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".45"/></filter>
     </defs>
-    <image href="/board.jpg?v=71" x="0" y="0" width="1254" height="1264"/>
+    <image href="/board.jpg?v=72" x="0" y="0" width="1254" height="1264"/>
     <g id="stairs" pointer-events="none"></g>
     <g id="nums"></g>
     <g id="marks"></g>
@@ -420,12 +436,12 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
   </form>
 </dialog>
 
-<script src="/engine.js?v=9"></script>
+<script src="/engine.js?v=10"></script>
 <script>
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
-const BUILD="15";   // must match the server; a page from an older build reloads itself
+const BUILD="16";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -1082,12 +1098,22 @@ async function doMagic(mg){
   } else {
     fxShow(sparkHtml(447,526,230,240,16,0),1600);
     for(let k=1;k<=2;k++) await Promise.all(mg.moves.map(async mv=>{ const q=players[mv.slot]; if(!q) return; const s=Math.min(mv.to,mv.from+k); q.pos=s; const [x,y]=center(s); Snd.step(); await tween(q,x,y,reduce?1:300); }));
+    // then anyone who grew onto a ladder or a tail climbs or slides
+    await Promise.all(mg.moves.filter(mv=>mv.kind==="ladder"||mv.kind==="tail").map(async mv=>{ const q=players[mv.slot]; if(!q) return; await slideAlong(q,mv.to,mv.kind,[]); }));
+    mg.moves.forEach(mv=>{ const q=players[mv.slot]; if(!q) return;
+      if(mv.kind==="saved"){ Snd.sparkle(); itemGained(q); q.slipper=false; }
+      if(mv.dest!=null){ q.pos=mv.dest; const [x,y]=center(mv.dest); setPos(q,x,y); } });
   }
   renderPlayers();
 }
 function magicText(mg){
   if(mg.kind==="swap"){ const a=players[mg.moves[0].slot], b=players[mg.moves[1].slot]; return quip("swap",{a:nm(a),b:nm(b)}); }
-  return quip(mg.moves.length>1?"grow":"growOne",{});
+  let txt=quip(mg.moves.length>1?"grow":"growOne",{});
+  mg.moves.forEach(mv=>{ const q=players[mv.slot]; if(!q) return;
+    if(mv.kind==="ladder") txt+=" "+quip("globeLadder",{c:nm(q),d:mv.dest}).replace("wobbles","grows");
+    if(mv.kind==="tail") txt+=" "+quip("globeTail",{c:nm(q),d:mv.dest}).replace("wobbles","grows");
+    if(mv.kind==="saved") txt+=" "+quip("globeSaved",{c:nm(q)}).replace("wobbles","grows"); });
+  return txt;
 }
 function itemGained(q){ Snd.gain(); if(reduce) return; fxShow(sparkHtml(q.x,q.y-q.h*.55,q.h*q.ar+40,q.h+20,14,0),1600); }
 /* ---------- playing out what the rules decided ---------- */
@@ -1278,8 +1304,9 @@ async function presentEvent(ev){
 // whose decisions can be made on this device
 const mine=slot=>mode==="local" ? !(players[slot]&&players[slot].cpu) : slot===mySlot;
 const choicesEl=document.getElementById("choices");
+const turnbarEl=document.getElementById("turnbar");
 function showChoices(){
-  const a=asking; choicesEl.hidden=true; choicesEl.innerHTML="";
+  const a=asking; choicesEl.hidden=true; choicesEl.innerHTML=""; turnbarEl.classList.remove("asking");
   if(!a || busy || over || !players[a.slot]) return;
   const watching=!mine(a.slot);
   if(watching && mode==="local") cpuAnswer();
@@ -1287,21 +1314,25 @@ function showChoices(){
   let h="";
   if(a.q==="pick") h=o.dice.map((v,i)=>{ const t=me.pos+v>100?me.pos:(JUMP[me.pos+v]||me.pos+v); return B(i,`<b class="dd">${v}</b> → ${t}${t>me.pos+v?" 🪜":t<me.pos+v&&me.pos+v<=100?" 🐭":""}`,"big"); }).join("");
   if(a.q==="shield") h=B("throw",`👠 Throw the slipper (stay on ${o.at})`,"big")+B("slide",`Slide down to ${o.dest}`);
-  if(a.q==="midnight") h=o.others.map(i=>B(i,`Swap with ${esc(label(players[i]))} (on ${players[i].pos})`)).join("")+B("grow","🎄 Grow the tree: everyone +2","big");
+  // players as small chips: the picture, the name and where they are; one row on a phone, several on a big screen
+  const chip=(c,i,extra="")=>{ const q=players[i]; return B(c,`<img src="${q.src}" alt="">${esc(label(q))}<small>${q.pos||"start"}</small>${extra}`,"chip"); };
+  const group=(lbl,body)=>`<div class="cgroup">${lbl?`<span class="clbl">${lbl}</span>`:""}<div class="chips">${body}</div></div>`;
+  if(a.q==="midnight") h=B("grow","🎄 Grow the tree: everyone +2","big")+group("or swap places with:",o.others.map(i=>chip(i,i)).join(""));
   if(a.q==="piggy") h=o.carriers.map(i=>B(i,`Hop on ${esc(label(players[i]))}’s back`,"big")).join("")+B("stay","Stay here");
   const tag=t=>`${t}${JUMP[t]?(JUMP[t]>t?" 🪜":" 🐭"):""}`;
-  if(a.q==="freeze") h=o.others.map(i=>B(i,`❄️ Snow in ${esc(label(players[i]))} (on ${players[i].pos||"start"})`)).join("");
-  if(a.q==="rock") h=o.others.map(i=>{ const q=players[i], f=q.pos+2, b=Math.max(0,q.pos-2);
-    return (f<=100?B("f"+i,`${esc(label(q))} ▶ ${tag(f)}`):"")+(q.pos>0?B("b"+i,`${esc(label(q))} ◀ ${b?tag(b):"start"}`):""); }).join("");
-  if(a.q==="fanfare") h=o.others.map(i=>B(i,`🎺 Summon ${esc(label(players[i]))} (from ${players[i].pos||"start"})`)).join("")+B("none","No one");
+  if(a.q==="freeze") h=group("",o.others.map(i=>chip(i,i)).join(""));
+  if(a.q==="rock") h=`<div class="rockgrid">`+o.others.map(i=>{ const q=players[i], f=q.pos+2, b=Math.max(0,q.pos-2);
+    return `<div class="rockrow"><span class="rname"><img src="${q.src}" alt="">${esc(label(q))}<small>${q.pos||"start"}</small></span>`+
+      (q.pos>0?B("b"+i,`◀ ${b?tag(b):"start"}`,"mini"):`<span></span>`)+(f<=100?B("f"+i,`▶ ${tag(f)}`,"mini"):`<span></span>`)+`</div>`; }).join("")+`</div>`;
+  if(a.q==="fanfare") h=group("",o.others.map(i=>chip(i,i)).join("")+B("none","No one","chip"));
   if(a.q==="cocoa") h=B("sip","☕ Sip: get 2 sugarplums, miss your next turn","big")+B("go","Keep going");
-  if(a.q==="present") h=B("open","🎁 Open it myself","big")+o.others.map(i=>B(i,`Give it to ${esc(label(players[i]))}`)).join("");
-  const title={pick:"Pick a die",shield:"A mouse tail! Throw Clara’s slipper?",midnight:"Midnight! Your choice:",piggy:"Piggyback?",present:"🎁 A present! Open it, or give it away? Inside: a sugarplum, a spring ahead, or coal",
-    freeze:"❄️ Snow day! Who gets snowed in for a turn?",rock:"🐴 Rocking horse! Rock another player 2 forward ▶ or 2 back ◀:",
-    fanfare:"🎺 Fanfare! Summon someone to your square?",cocoa:"☕ Hot cocoa! Sit and sip?"}[a.q];
+  if(a.q==="present") h=B("open","🎁 Open it myself","big")+group("or give it to:",o.others.map(i=>chip(i,i)).join(""));
+  const title={pick:"Pick a die",shield:"A mouse tail! Throw Clara’s slipper?",midnight:"🕰 Midnight! Your choice:",piggy:"Piggyback?",present:"🎁 A present! A sugarplum, a spring or coal?",
+    freeze:"❄️ Snow day! Who gets snowed in?",rock:"🐴 Rocking horse! Rock someone back ◀ or forward ▶",
+    fanfare:"🎺 Fanfare! Who comes to your square?",cocoa:"☕ Hot cocoa! Sit and sip?"}[a.q];
   const head=watching ? `${esc(label(me))} is choosing: ${title}` : title;
   choicesEl.classList.toggle("watch",watching);
-  choicesEl.innerHTML=`<span class="q">${head}</span>`+h; choicesEl.hidden=false;
+  choicesEl.innerHTML=`<span class="q">${head}</span>`+h; choicesEl.hidden=false; turnbarEl.classList.add("asking");
   choicesEl.classList.remove("pulse"); void choicesEl.offsetWidth; choicesEl.classList.add("pulse");
   refresh();
   try{ const r=choicesEl.getBoundingClientRect(); if(r.bottom>innerHeight || r.top<0) choicesEl.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
@@ -1621,6 +1652,8 @@ const qp=new URLSearchParams(location.search);
 if(qp.get("join")){ document.getElementById("codeIn").value=qp.get("join").toUpperCase(); joinGame(qp.get("join")); }
 else if(qp.has("quick")){ try{ history.replaceState(null,"","/play/"); }catch(e){} quickMatch(); }
 else if(qp.has("create")){ try{ history.replaceState(null,"","/play/"); }catch(e){} createGame(); }
+else if(qp.has("computer")){ try{ history.replaceState(null,"","/play/"); }catch(e){}
+  localCpu=[false,true,false,false,false,false]; store.set("lmt-local-cpu",localCpu); setCount(2); newGame(); askLocalNames(); }
 else { const g=loadLocal();
   if(g && (g.pos.some(v=>v>0) || localNames.slice(0,g.n).some(Boolean))){ setCount(g.n); S=g; localChars=fixChars(g.chars.concat(localChars),4); drawState(S); prompt0();
     const w=players.find(p=>p.pos===100); if(over && w) say(`${nm(w)} reaches the crown on 100 and rules the Land of Sweets! 👑 Press New game for another round.`); }
