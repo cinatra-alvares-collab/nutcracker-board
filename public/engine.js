@@ -83,6 +83,10 @@
       [slot, ...riders].forEach(i => S.pos[i] = to);
       return [{ ...base, dest: to, kind: "tailwait", tailTo: dest }, ...ask(S, slot, "shield", { at: to, dest, riders })];
     }
+    if (dest === 100 && riders.length) {               // only one can wear the crown: riders hop off first
+      const off = dismountAll(S, riders);
+      return [...off, ...moveBy(S, slot, v, rnd, live, extra)];
+    }
     [slot, ...riders].forEach(i => S.pos[i] = dest);
     const ev = [{ ...base, dest, kind }];
     if (kind === "tail") ev.push(...lose(S, [slot, ...riders]));
