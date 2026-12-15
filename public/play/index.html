@@ -162,6 +162,10 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 .fx-note{transform-box:view-box; opacity:0; animation:fxnote 1.7s ease-out forwards}
 @keyframes fxnote{0%{opacity:0; transform:translate(0,0) scale(.4)}14%{opacity:1}72%{opacity:1}100%{opacity:0; transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1.1)}}
 .flake{animation:flake 2.2s linear forwards; opacity:0}
+.fx-globe{transform-box:view-box; animation:globeshake 1.15s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes globeshake{0%{transform:none}10%{transform:rotate(-13deg) translateX(-3px)}22%{transform:rotate(12deg) translateX(3px)}34%{transform:rotate(-11deg)}46%{transform:rotate(9deg)}58%{transform:rotate(-7deg)}70%{transform:rotate(5deg)}82%{transform:rotate(-3deg)}92%{transform:rotate(1.5deg)}100%{transform:none}}
+.gflake{opacity:0; animation:gflake 2s ease-out forwards}
+@keyframes gflake{0%{opacity:0; transform:translate(0,30px)}15%{opacity:.95}45%{opacity:.95; transform:translate(6px,-18px)}100%{opacity:.85; transform:translate(-4px,14px)}}
 @keyframes flake{0%{opacity:0; transform:translateY(-20px) rotate(0)}15%{opacity:1}85%{opacity:.9}100%{opacity:0; transform:translateY(150px) rotate(160deg)}}
 .fx-hop{transform-box:view-box; animation:fxhop 1.3s cubic-bezier(.4,0,.3,1) forwards}
 @keyframes fxhop{0%{transform:none}18%{transform:translateY(-14px) rotate(-12deg)}55%{transform:translateY(-16px) rotate(372deg) scale(1.08)}78%{transform:translateY(0) rotate(360deg)}88%{transform:translateY(-3px) rotate(360deg)}100%{transform:rotate(360deg)}}
@@ -941,8 +945,8 @@ requestAnimationFrame(updateZoomAvail);
 let popId=0;
 const STAR="M0,-10 L2.4,-2.4 L10,0 L2.4,2.4 L0,10 L-2.4,2.4 L-10,0 L-2.4,-2.4Z";
 /* ---------- little animations when someone lands on a picture: only the picture moves, the board stays put ---------- */
-const FXA={"leaves": {"x": 216, "y": 984, "w": 75, "h": 158, "bg": [215, 983, 77, 160]}, "slipper": {"x": 940, "y": 973, "w": 83, "h": 55, "bg": [937, 971, 89, 59]}, "clockface": {"x": 260, "y": 867, "w": 24, "h": 25}, "hand_h": {"x": 268, "y": 871, "w": 8, "h": 13}, "hand_m": {"x": 268, "y": 868, "w": 8, "h": 16}, "clockpivot": [272.0, 879.4], "clock": {"x": 251, "y": 847, "w": 42, "h": 96}, "star": {"x": 953, "y": 1067, "w": 65, "h": 74}, "gift_green": {"x": 726, "y": 1049, "w": 79, "h": 98}, "gift_pink": {"x": 786, "y": 1081, "w": 78, "h": 66}, "ballerina": {"x": 386, "y": 1057, "w": 453, "h": 190, "bg": [385, 1056, 455, 192]}, "swan": {"x": 737, "y": 895, "w": 118, "h": 132}, "gifts": {"bg": [725, 1048, 140, 100]}}, FXV="?v=9";
-const NO_FX=new Set([1,2,4,6,8,13,18,19,20,21,23,27,38,39,40]);
+const FXA={"leaves": {"x": 216, "y": 984, "w": 75, "h": 158, "bg": [215, 983, 77, 160]}, "slipper": {"x": 940, "y": 973, "w": 83, "h": 55, "bg": [937, 971, 89, 59]}, "clockface": {"x": 260, "y": 867, "w": 24, "h": 25}, "hand_h": {"x": 268, "y": 871, "w": 8, "h": 13}, "hand_m": {"x": 268, "y": 868, "w": 8, "h": 16}, "clockpivot": [272.0, 879.4], "clock": {"x": 251, "y": 847, "w": 42, "h": 96}, "star": {"x": 953, "y": 1067, "w": 65, "h": 74}, "gift_green": {"x": 726, "y": 1049, "w": 79, "h": 98}, "gift_pink": {"x": 786, "y": 1081, "w": 78, "h": 66}, "ballerina": {"x": 386, "y": 1057, "w": 453, "h": 190, "bg": [385, 1056, 455, 192]}, "swan": {"x": 737, "y": 895, "w": 118, "h": 132}, "gifts": {"bg": [725, 1048, 140, 100]}, "globe": {"x": 328, "y": 658, "w": 96, "h": 136, "bg": [324, 654, 104, 144]}}, FXV="?v=9";
+const NO_FX=new Set([1,2,4,6,8,13,18,19,20,21,23,27,38,39,40,43]);   // 38/43: the snow globe shakes in its own event
 function fxImg(name){ const a=FXA[name]; return `<image href="/fx/${name}.png${FXV}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}"/>`; }
 function fxBg(name){ const b=FXA[name].bg; return `<image href="/fx/${name}_bg.png${FXV}" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}"/>`; }
 function fxMid(name){ const a=FXA[name]; return [a.x+a.w/2, a.y+a.h/2]; }
@@ -1140,7 +1144,7 @@ async function playOne(ev){
       await moveOther(q,ev,1100); afterMove(ev); renderPlayers(); break; }
     case "cocoa": if(ev.sip){ p.plums=ev.count; p.frozen="cocoa"; Snd.gain(); fxShow(sparkHtml(p.x,p.y-60,70,70,8,0),1300); renderPlayers(); add(quip("cocoaSip",{n:nm(p),c:ev.count})); }
       else add(quip("cocoaGo",{n:nm(p)})); await sleep(300); break;
-    case "globe": { Snd.magic(); add(quip("globe",{n:nm(p)})); snowOn(627,640,1000,1000,46); await sleep(500);
+    case "globe": { add(quip("globe",{n:nm(p)})); say(lineBuf); await shakeGlobe(); Snd.magic(); snowOn(627,640,1000,1000,60); await sleep(900);
       await Promise.all(ev.moves.map(m=>moveOther(players[m.slot],m,700)));
       ev.moves.forEach(m=>{ const q=players[m.slot]; if(!q) return; if(m.kind==="ladder") add(quip("globeLadder",{c:nm(q),d:m.dest})); if(m.kind==="tail") add(quip("globeTail",{c:nm(q),d:m.dest})); if(m.kind==="saved") add(quip("globeSaved",{c:nm(q)})); });
       renderPlayers(); await sleep(300); break; }
@@ -1205,6 +1209,17 @@ async function moveOther(q,m,ms){
 }
 function afterMove(m){ if(m.kind==="ladder") add(quip("pLadder",{d:m.dest})); if(m.kind==="tail") add(quip("pTail",{d:m.dest})); if(m.kind==="saved") add(quip("pSaved",{to:m.mid})); }
 const FLAKE="M0,-9 L0,9 M-7.8,-4.5 L7.8,4.5 M-7.8,4.5 L7.8,-4.5";
+// the snow globe rocks on its base while the snow inside swirls up
+async function shakeGlobe(){
+  Snd.rustle(); setTimeout(()=>Snd.rustle(),380);
+  if(reduce) return;
+  const [px,py]=[376,786], [cx,cy,r]=[374.5,705.5,40];
+  let flakes="";
+  for(let i=0;i<26;i++){ const a=Math.random()*Math.PI*2, d=Math.random()*r*.85, x=cx+Math.cos(a)*d, y=cy+Math.sin(a)*d;
+    flakes+=`<circle class="gflake" style="animation-delay:${(i*37)%700}ms" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(1.6+Math.random()*2.2).toFixed(1)}" fill="#fff"/>`; }
+  fxShow(fxBg("globe")+`<g class="fx-globe" style="transform-origin:${px}px ${py}px">${fxImg("globe")}<clipPath id="globeClip"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><g clip-path="url(#globeClip)">${flakes}</g></g>`+sparkHtml(cx,cy,110,110,8,700),2300);
+  await sleep(1150);
+}
 function snowOn(cx,cy,w,h,n){ if(reduce) return; let html="";
   for(let i=0;i<n;i++){ const x=cx+(Math.random()-.5)*w, y=cy-h/2+Math.random()*h*.5, k=1.5+Math.random()*1.3;
     html+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="flake" style="animation-delay:${(i*45)%900}ms"><path d="${FLAKE}" transform="scale(${k.toFixed(2)})" stroke="#5e9fd0" stroke-width="2.6" stroke-linecap="round"/><path d="${FLAKE}" transform="scale(${k.toFixed(2)})" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g></g>`; }
