@@ -310,7 +310,8 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
       <radialGradient id="o3" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0f5"/><stop offset=".3" stop-color="#f27aa0"/><stop offset="1" stop-color="#8a2148"/></radialGradient>
       <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".45"/></filter>
     </defs>
-    <image href="/board.jpg?v=69" x="0" y="0" width="1254" height="1264"/>
+    <image href="/board.jpg?v=71" x="0" y="0" width="1254" height="1264"/>
+    <g id="stairs" pointer-events="none"></g>
     <g id="nums"></g>
     <g id="marks"></g>
     <g id="tokens"></g>
@@ -399,12 +400,12 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
   </form>
 </dialog>
 
-<script src="/engine.js?v=6"></script>
+<script src="/engine.js?v=7"></script>
 <script>
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
-const BUILD="12";   // must match the server; a page from an older build reloads itself
+const BUILD="13";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -434,13 +435,52 @@ const ICONS={};
  [[81,82],[124,250,162,110]],[[78],[338,342,76,84]],[[77],[426,356,76,64]],[[63,64,57,58],[344,416,206,220]],
  [[69,52],[930,404,128,236]],[[54],[736,550,82,84]],[[43,38],[330,656,96,134]],
  [[45,36],[530,650,98,176]],[[47,34,33],[730,660,196,166]],[[31],[998,748,104,124]],
- [[28],[844,862,78,78]],[[25],[526,848,92,94]],[[29],[932,846,114,86]],[[22],[250,845,46,98]],[[39],[224,798,60,50]],
+ [[28],[844,862,78,78]],[[25],[526,848,92,94]],[[29],[932,846,114,86]],[[22],[250,845,46,98]],
  [[14,13],[730,926,146,116]],[[12],[940,977,84,58]],[[9],[952,1066,68,72]],[[7],[730,1044,100,100]],
  [[20,1],[120,996,100,148]],[[2],[222,1044,70,98]],[[19],[222,981,60,60]],[[4,5,6],[466,1046,206,98]]
 ].forEach(([sqs,b])=>sqs.forEach(n=>ICONS[n]=b));
 const JUMP={}, ROUTE={};
-LADDERS.forEach(l=>{ JUMP[l.from]=l.to; ROUTE[l.from]=[center(l.from),l.foot,l.top,center(l.to)]; });
-TAILS.forEach(t=>{ JUMP[t.from]=t.to; ROUTE[t.from]=[center(t.from),...t.path,center(t.to)]; });
+/* ---------- the castle's enchanted staircases: each ladder and tail is its own picture that can swing ---------- */
+const PIECES={"l3": [354, 866, 136, 285], "l40": [154, 545, 143, 274], "l46": [531, 399, 160, 277], "l68": [870, 265, 155, 238], "t99": [280, 204, 157, 816], "t31": [633, 827, 430, 239], "t81": [246, 361, 69, 174], "t74": [722, 390, 181, 245]};   // where each picture sits on the board: x, y, width, height
+const PIECE_OF={l3:LADDERS[0],l40:LADDERS[1],l46:LADDERS[2],l68:LADDERS[3],t81:TAILS[0],t99:TAILS[1],t74:TAILS[2],t31:TAILS[3]};
+// layouts 1..3: each picture turns (deg) and stretches (s) around a pivot (pv); layout 0 is the board as painted
+const LAYOUT_GEO=[null,...[{"l3": {"pv": [405.4, 1138.0], "deg": -21, "s": 1.0, "frm": 3, "to": 23}, "l40": {"pv": [187.1, 806.0], "deg": -21, "s": 0.9, "frm": 40, "to": 60}, "l46": {"pv": [647.4, 663.0], "deg": 27, "s": 0.9, "frm": 46, "to": 66}, "l68": {"pv": [907.2, 490.0], "deg": -18, "s": 1.0, "frm": 68, "to": 88}, "t99": {"pv": [290, 214], "deg": 10, "s": 1.0, "frm": 99, "to": 20}, "t31": {"pv": [1046, 842], "deg": 10, "s": 0.85, "frm": 31, "to": 15}, "t81": {"pv": [261, 360], "deg": 28, "s": 1.0, "frm": 81, "to": 61}, "t74": {"pv": [876, 395], "deg": 34, "s": 0.85, "frm": 74, "to": 54}}, {"l3": {"pv": [444.4, 874.0], "deg": -15, "s": 1.0, "frm": 4, "to": 24}, "l40": {"pv": [237.0, 554.0], "deg": -21, "s": 0.9, "frm": 39, "to": 59}, "l46": {"pv": [584.4, 410.0], "deg": 24, "s": 1.0, "frm": 45, "to": 65}, "l68": {"pv": [960.8, 274.0], "deg": -3, "s": 1.0, "frm": 68, "to": 89}, "t99": {"pv": [290, 214], "deg": 14, "s": 0.85, "frm": 99, "to": 21}, "t31": {"pv": [1046, 842], "deg": 2, "s": 1.15, "frm": 31, "to": 5}, "t81": {"pv": [261, 360], "deg": -32, "s": 1.0, "frm": 81, "to": 63}, "t74": {"pv": [876, 395], "deg": -20, "s": 1.0, "frm": 74, "to": 52}}, {"l3": {"pv": [405.4, 1138.0], "deg": -3, "s": 1.3, "frm": 3, "to": 37}, "l40": {"pv": [187.1, 806.0], "deg": -21, "s": 0.9, "frm": 40, "to": 60}, "l46": {"pv": [584.4, 410.0], "deg": 24, "s": 1.0, "frm": 45, "to": 65}, "l68": {"pv": [907.2, 490.0], "deg": -18, "s": 1.0, "frm": 68, "to": 88}, "t99": {"pv": [290, 214], "deg": 10, "s": 1.0, "frm": 99, "to": 20}, "t31": {"pv": [1046, 842], "deg": 10, "s": 0.85, "frm": 31, "to": 15}, "t81": {"pv": [261, 360], "deg": 10, "s": 1.3, "frm": 81, "to": 59}, "t74": {"pv": [876, 395], "deg": 42, "s": 1.3, "frm": 74, "to": 55}}]];
+const ORDER=["t99","t31","l3","l40","l46","l68","t81","t74"];
+const stairsG=document.getElementById("stairs");
+ORDER.forEach(k=>{ const [x,y,w,h]=PIECES[k]; stairsG.insertAdjacentHTML("beforeend",`<g class="piece" data-k="${k}"><image href="/stairs/${k}.png?v=1" x="${x}" y="${y}" width="${w}" height="${h}"/></g>`); });
+let layout=0;
+function geoOf(li,k,pvHint){ const g=li?LAYOUT_GEO[li][k]:null; return g ? {pv:g.pv,deg:g.deg,s:g.s} : {pv:pvHint||[0,0],deg:0,s:1}; }
+function mat(g){ const t=g.deg*Math.PI/180, a=g.s*Math.cos(t), b=g.s*Math.sin(t);   // x' = a x - b y + e ; y' = b x + a y + f
+  return {a,b,e:g.pv[0]-(a*g.pv[0]-b*g.pv[1]),f:g.pv[1]-(b*g.pv[0]+a*g.pv[1]),deg:g.deg,s:g.s}; }
+const apply=(m,p)=>[m.a*p[0]-m.b*p[1]+m.e, m.b*p[0]+m.a*p[1]+m.f];
+function setPiece(k,m){ stairsG.querySelector(`[data-k="${k}"]`).setAttribute("transform",`matrix(${m.a.toFixed(5)} ${m.b.toFixed(5)} ${(-m.b).toFixed(5)} ${m.a.toFixed(5)} ${m.e.toFixed(2)} ${m.f.toFixed(2)})`); }
+function applyLayout(li){
+  layout=li|0; for(const k in JUMP) delete JUMP[k]; for(const k in ROUTE) delete ROUTE[k];
+  ORDER.forEach(k=>{
+    const base=PIECE_OF[k], m=mat(geoOf(layout,k)), g=layout?LAYOUT_GEO[layout][k]:{frm:base.from,to:base.to};
+    setPiece(k,m); JUMP[g.frm]=g.to;
+    ROUTE[g.frm]= k[0]==="l" ? [center(g.frm),apply(m,base.foot),apply(m,base.top),center(g.to)] : [center(g.frm),...base.path.map(p=>apply(m,p)),center(g.to)];
+  });
+  try{ const want=E.LAYOUTS[layout]; if(JSON.stringify(Object.keys(want).sort())!==JSON.stringify(Object.keys(JUMP).sort()) || Object.keys(want).some(f=>want[f]!==JUMP[f])) console.warn("[stairs] page and rules disagree on layout",layout); }catch(e){}
+}
+async function swingTo(li){
+  const from=layout, ms=reduce?1:2200;
+  const pairs=ORDER.map(k=>{ const ga=from?LAYOUT_GEO[from][k]:null, gb=li?LAYOUT_GEO[li][k]:null;
+    const pv=(ga&&gb&&ga.pv[0]===gb.pv[0]&&ga.pv[1]===gb.pv[1]) ? ga.pv : null;
+    const A=geoOf(from,k,(gb||ga||{}).pv), B=geoOf(li,k,(ga||gb||{}).pv);
+    return {k,A,B,pv:pv||(!ga?B.pv:!gb?A.pv:null),MA:mat(A),MB:mat(B)}; });
+  Snd.stairs();
+  await new Promise(res=>{ const t0=performance.now();
+    (function f(t){ const u=Math.min(1,(t-t0)/ms); let e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2; e+=Math.sin(u*Math.PI*3)*(1-u)*.04*(u>.15?1:0);
+      pairs.forEach(p=>{ let m;
+        if(p.pv){ m=mat({pv:p.pv,deg:p.A.deg+(p.B.deg-p.A.deg)*e,s:p.A.s+(p.B.s-p.A.s)*e}); }
+        else { const deg=p.A.deg+(p.B.deg-p.A.deg)*e, s=p.A.s+(p.B.s-p.A.s)*e, r=deg*Math.PI/180;
+          m={a:s*Math.cos(r),b:s*Math.sin(r),e:p.MA.e+(p.MB.e-p.MA.e)*e,f:p.MA.f+(p.MB.f-p.MA.f)*e}; }
+        setPiece(p.k,m); });
+      if(u<1) requestAnimationFrame(f); else res(); })(t0); });
+  applyLayout(li);
+}
+applyLayout(0);
 
 /* numbers */
 const el=(tag,attrs,html)=>{ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(html!=null) e.innerHTML=html; return e; };
@@ -583,6 +623,10 @@ const Snd=(()=>{
     gifts(){ if(!ok()) return; const t=ctx.currentTime; noise(t,.18,.1,sfx,800,3000); pluck(t+.62,hz("C3"),.9,sfx); pluck(t+.66,hz("G2"),.7,sfx); ["E7","G7","B7","E8","G8"].forEach((n,i)=>bell(t+.66+i*.05,hz(n),.7,.3,sfx)); },
     ripple(){ if(!ok()) return; const t=ctx.currentTime; ["G6","D6","B5","G5"].forEach((n,i)=>{ const o=ctx.createOscillator(), g=ctx.createGain(); o.type="sine"; o.frequency.setValueAtTime(hz(n)*1.3,t+i*.26); o.frequency.exponentialRampToValueAtTime(hz(n),t+i*.26+.12); g.gain.setValueAtTime(0,t+i*.26); g.gain.linearRampToValueAtTime(.16,t+i*.26+.01); g.gain.exponentialRampToValueAtTime(.0005,t+i*.26+.35); o.connect(g); o.start(t+i*.26); o.stop(t+i*.26+.4); out(g,sfx,.7); }); },
     toot(){ if(!ok()) return; const t=ctx.currentTime; [["G4",0,.12],["C5",.14,.12],["E5",.28,.12],["G5",.42,.32]].forEach(([n,s,d])=>brass(t+s,hz(n),d,.75,sfx)); },
+    stairs(){ if(!ok()) return; const t=ctx.currentTime;
+      for(let k=0;k<7;k++) noise(t+k*.28+Math.random()*.06,.22,.16,sfx,180,900);
+      ["G2","F#2","F2","E2"].forEach((n,i)=>pluck(t+.2+i*.5,hz(n),1.1,sfx));
+      ["D6","A5","F#5","D5","A4"].forEach((n,i)=>bell(t+.1+i*.36,hz(n),1.2,.35,sfx)); },
     sparkle(){ if(!ok()) return; const t=ctx.currentTime; ["E7","G7","B7","E8"].forEach((n,i)=>bell(t+i*.055,hz(n),.7,.32,sfx)); },
     win(){ if(!ok()) return; const t=ctx.currentTime;
       for(let k=0;k<14;k++) pluck(t+1.9+k*.055,hz("G2"),.55+k*.03,sfx);                     // timpani roll
@@ -733,6 +777,8 @@ const LINES={
   gotplum:["🍬 {n} pockets a sugarplum ({c} of 3). Three let you roll twice and pick!","Ooh, a sugarplum for {n}! That’s {c} of 3."],
   piggy:["🐴 {n} hops onto {c}’s back for a free ride!","{n} climbs aboard {c}. Giddy-up!"],
   stay:["{n} decides to stay put."],
+  swing:["🏰 {n} steps into the enchanted castle… the staircases begin to move!","🏰 {n} knocks on the castle door. Creak… the ladders and tails are on the move!"],
+  swung:["Everything has swung to new squares. Mind your step!","The board has rearranged itself. Look closely!"],
   freeze:["❄️ Snow day! {n} buries {c} in a snowdrift. {c} misses a turn.","❄️ {n} whistles up a blizzard and {c} is snowed in for a turn."],
   skipSnow:["❄️ {n} is snowed in and misses this turn.","❄️ Brrr! {n} is stuck in the snow. Turn skipped."],
   skipCocoa:["☕ {n} is still sipping cocoa and sits this turn out.","☕ {n} finishes the last of the cocoa. Turn skipped."],
@@ -824,6 +870,7 @@ function loadLocal(){
 }
 // draw everything from a state: positions, items, sugarplums, slippers, riders
 function drawState(st){
+  if((st.layout|0)!==layout) applyLayout(st.layout|0);
   build(st.n,st.pos,st.turn,st.over,st.items,st.chars);
   players.forEach((p,i)=>{ p.plums=st.plums?st.plums[i]|0:0; p.slipper=!!(st.slipper&&st.slipper[i]); p.ride=st.ride?st.ride[i]:-1; p.frozen=st.frozen?st.frozen[i]||"":""; if(p.ride>=0 && p.pos){ setPos(p,p.x,p.y); } });
   asking= st.ask ? {e:"ask",slot:st.ask.slot,q:st.ask.q,opts:st.ask.opts} : null;
@@ -894,7 +941,7 @@ requestAnimationFrame(updateZoomAvail);
 let popId=0;
 const STAR="M0,-10 L2.4,-2.4 L10,0 L2.4,2.4 L0,10 L-2.4,2.4 L-10,0 L-2.4,-2.4Z";
 /* ---------- little animations when someone lands on a picture: only the picture moves, the board stays put ---------- */
-const FXA={"leaves": {"x": 216, "y": 984, "w": 75, "h": 158, "bg": [215, 983, 77, 160]}, "slipper": {"x": 940, "y": 973, "w": 83, "h": 55, "bg": [937, 971, 89, 59]}, "clockface": {"x": 260, "y": 867, "w": 24, "h": 25}, "hand_h": {"x": 268, "y": 871, "w": 8, "h": 13}, "hand_m": {"x": 268, "y": 868, "w": 8, "h": 16}, "clockpivot": [272.0, 879.4], "clock": {"x": 251, "y": 847, "w": 42, "h": 96}, "star": {"x": 953, "y": 1067, "w": 65, "h": 74}, "gift_green": {"x": 726, "y": 1049, "w": 79, "h": 98}, "gift_pink": {"x": 786, "y": 1081, "w": 78, "h": 66}, "ballerina": {"x": 386, "y": 1057, "w": 453, "h": 190, "bg": [385, 1056, 455, 192]}, "swan": {"x": 737, "y": 895, "w": 118, "h": 132}, "gifts": {"bg": [725, 1048, 140, 100]}}, FXV="?v=8";
+const FXA={"leaves": {"x": 216, "y": 984, "w": 75, "h": 158, "bg": [215, 983, 77, 160]}, "slipper": {"x": 940, "y": 973, "w": 83, "h": 55, "bg": [937, 971, 89, 59]}, "clockface": {"x": 260, "y": 867, "w": 24, "h": 25}, "hand_h": {"x": 268, "y": 871, "w": 8, "h": 13}, "hand_m": {"x": 268, "y": 868, "w": 8, "h": 16}, "clockpivot": [272.0, 879.4], "clock": {"x": 251, "y": 847, "w": 42, "h": 96}, "star": {"x": 953, "y": 1067, "w": 65, "h": 74}, "gift_green": {"x": 726, "y": 1049, "w": 79, "h": 98}, "gift_pink": {"x": 786, "y": 1081, "w": 78, "h": 66}, "ballerina": {"x": 386, "y": 1057, "w": 453, "h": 190, "bg": [385, 1056, 455, 192]}, "swan": {"x": 737, "y": 895, "w": 118, "h": 132}, "gifts": {"bg": [725, 1048, 140, 100]}}, FXV="?v=9";
 const NO_FX=new Set([1,2,4,6,8,13,18,19,20,21,23,27,38,39,40]);
 function fxImg(name){ const a=FXA[name]; return `<image href="/fx/${name}.png${FXV}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}"/>`; }
 function fxBg(name){ const b=FXA[name].bg; return `<image href="/fx/${name}_bg.png${FXV}" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}"/>`; }
@@ -909,7 +956,7 @@ function sparkHtml(cx,cy,w,h,n=10,delay=0){
 }
 function fxShow(html,ms){
   const g=el("g",{"class":"fxwrap","pointer-events":"none"}); g.innerHTML=html;
-  document.getElementById("poster").insertBefore(g,tokensG); setTimeout(()=>g.remove(),ms);
+  document.getElementById("poster").insertBefore(g,document.getElementById("stairs")); setTimeout(()=>g.remove(),ms);
 }
 function clockStrikes(){
   Snd.chime(); if(reduce) return;
@@ -1080,6 +1127,7 @@ async function playOne(ev){
     case "piggy": { const c=players[ev.on]; p.ride=ev.on; Snd.step(); await tween(p,c.x,c.y,300); setPos(p,c.x,c.y); renderPlayers(); add(quip("piggy",{n:nm(p),c:nm(c)})); break; }
     case "stay": add(quip("stay",{n:nm(p)})); break;
     case "present": await presentEvent(ev); break;
+    case "swing": { add(quip("swing",{n:nm(p)})); say(lineBuf); await sleep(500); await swingTo(ev.layout); add(quip("swung",{})); break; }
     case "freeze": { const q=players[ev.who]; if(!q) break; Snd.magic(); q.frozen="snow"; snowOn(q.x,q.y-q.h*.5,q.h*q.ar+60,q.h+40,22); renderPlayers();
       add(quip("freeze",{n:nm(p),c:nm(q)})); await sleep(900); break; }
     case "skip": { if(!p) break; p.frozen=""; Snd.bump(); await shiver(p); renderPlayers(); add(quip(ev.why==="cocoa"?"skipCocoa":"skipSnow",{n:nm(p)})); await sleep(400); break; }
@@ -1185,11 +1233,11 @@ function showChoices(){
   if(!mine(a.slot)){ if(mode==="local") cpuAnswer(); return; }
   const me=players[a.slot], o=a.opts, B=(c,h,cls="")=>`<button type="button" class="${cls}" data-c='${JSON.stringify(c)}'>${h}</button>`;
   let h="";
-  if(a.q==="pick") h=o.dice.map((v,i)=>{ const t=E.landing(me.pos,v); return B(i,`<b class="dd">${v}</b> → ${t}${t>me.pos+v?" 🪜":t<me.pos+v&&me.pos+v<=100?" 🐭":""}`,"big"); }).join("");
+  if(a.q==="pick") h=o.dice.map((v,i)=>{ const t=me.pos+v>100?me.pos:(JUMP[me.pos+v]||me.pos+v); return B(i,`<b class="dd">${v}</b> → ${t}${t>me.pos+v?" 🪜":t<me.pos+v&&me.pos+v<=100?" 🐭":""}`,"big"); }).join("");
   if(a.q==="shield") h=B("throw",`👠 Throw the slipper (stay on ${o.at})`,"big")+B("slide",`Slide down to ${o.dest}`);
   if(a.q==="midnight") h=o.others.map(i=>B(i,`Swap with ${esc(label(players[i]))} (on ${players[i].pos})`)).join("")+B("grow","🎄 Grow the tree: everyone +2","big");
   if(a.q==="piggy") h=o.carriers.map(i=>B(i,`Hop on ${esc(label(players[i]))}’s back`,"big")).join("")+B("stay","Stay here");
-  const tag=t=>`${t}${E.JUMP[t]?(E.JUMP[t]>t?" 🪜":" 🐭"):""}`;
+  const tag=t=>`${t}${JUMP[t]?(JUMP[t]>t?" 🪜":" 🐭"):""}`;
   if(a.q==="freeze") h=o.others.map(i=>B(i,`❄️ Snow in ${esc(label(players[i]))} (on ${players[i].pos||"start"})`)).join("");
   if(a.q==="rock") h=o.others.map(i=>{ const q=players[i], f=q.pos+2, b=Math.max(0,q.pos-2);
     return (f<=100?B("f"+i,`${esc(label(q))} ▶ ${tag(f)}`):"")+(q.pos>0?B("b"+i,`${esc(label(q))} ◀ ${b?tag(b):"start"}`):""); }).join("");
