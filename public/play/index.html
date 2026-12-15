@@ -161,6 +161,8 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 @keyframes fxring{0%{opacity:0; transform:scale(.55)}12%{opacity:1}60%{opacity:.85}100%{opacity:0; transform:scale(2,1.7)}}
 .fx-note{transform-box:view-box; opacity:0; animation:fxnote 1.7s ease-out forwards}
 @keyframes fxnote{0%{opacity:0; transform:translate(0,0) scale(.4)}14%{opacity:1}72%{opacity:1}100%{opacity:0; transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(1.1)}}
+.flake{animation:flake 2.2s linear forwards; opacity:0}
+@keyframes flake{0%{opacity:0; transform:translateY(-20px) rotate(0)}15%{opacity:1}85%{opacity:.9}100%{opacity:0; transform:translateY(150px) rotate(160deg)}}
 .fx-hop{transform-box:view-box; animation:fxhop 1.3s cubic-bezier(.4,0,.3,1) forwards}
 @keyframes fxhop{0%{transform:none}18%{transform:translateY(-14px) rotate(-12deg)}55%{transform:translateY(-16px) rotate(372deg) scale(1.08)}78%{transform:translateY(0) rotate(360deg)}88%{transform:translateY(-3px) rotate(360deg)}100%{transform:rotate(360deg)}}
 .fx-hm{transform-box:view-box; animation:fxhm 1.6s cubic-bezier(.3,0,.2,1) forwards}
@@ -397,12 +399,12 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
   </form>
 </dialog>
 
-<script src="/engine.js?v=4"></script>
+<script src="/engine.js?v=6"></script>
 <script>
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
-const BUILD="11";   // must match the server; a page from an older build reloads itself
+const BUILD="12";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -650,7 +652,10 @@ function figure(c,ch){ const h=c.h, w=h*c.ar;
   return `<ellipse cx="0" cy="0" rx="${(w*.36).toFixed(1)}" ry="6" fill="rgba(40,10,10,.28)"/>
   <ellipse class="ring" cx="0" cy="0" rx="${(w*.48+6).toFixed(1)}" ry="11" fill="rgba(246,214,122,.35)" stroke="#f6d67a" stroke-width="3" stroke-dasharray="6 4" visibility="hidden"/>
   <g class="lift"><g class="bob"><g class="flip">${itemLayer(c,ch,"back")}<image href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}" filter="url(#lift)"/>${itemLayer(c,ch,"front")}</g></g></g>
+  <text class="mark" x="${(w*.3).toFixed(1)}" y="${(-h-4).toFixed(1)}" font-size="34" text-anchor="middle" visibility="hidden"></text>
   <g class="nametag" visibility="hidden"><rect y="4" height="36" rx="18" fill="#fdf5e8" stroke="${c.c}" stroke-width="3"/><text y="30" text-anchor="middle" font-size="26" font-weight="700" fill="${c.c}"></text></g>`; }
+function setMark(p){ const m=p.el.querySelector(".mark"); if(!m) return; const t=p.frozen==="snow"?"❄️":p.frozen==="cocoa"?"☕":"";
+  m.textContent=t; m.setAttribute("visibility",t&&p.pos?"inherit":"hidden"); }
 function setTag(p){
   const g=p.el.querySelector(".nametag"), t=g.querySelector("text"), r=g.querySelector("rect");
   if(!p.player){ g.setAttribute("visibility","hidden"); return; }
@@ -698,8 +703,8 @@ function linear(p,x,y,ms){
   });
 }
 function renderPlayers(){
-  players.forEach((p,i)=>{ p.player=namesFor(i); setTag(p); });
-  playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:32px;width:auto;flex:none"><span class="who">${p.player?`<b>${esc(p.player)}</b><small>${p.name}</small>`:`<b>${p.name}</b>`}</span>${p.item?`<span class="itm" title="${ITEMNAME[p.ch]}">✨</span>`:""}${p.cpu?`<span class="cpu" title="Played by the computer">🤖</span>`:""}${p.slipper?`<span class="itm" title="Clara’s slipper: throw it to stop a mouse tail">👠</span>`:""}${p.plums?`<span class="itm plumct" title="Sugarplums: collect 3 to roll twice and pick a die"><img src="/plum.png?v=1" alt="">${p.plums}/3</span>`:""}${p.ride>=0&&players[p.ride]?`<span class="itm" title="Riding on ${esc(label(players[p.ride]))}’s back">🐴</span>`:""}<span class="pos">${p.pos||"–"}</span></li>`).join("");
+  players.forEach((p,i)=>{ p.player=namesFor(i); setTag(p); setMark(p); });
+  playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:32px;width:auto;flex:none"><span class="who">${p.player?`<b>${esc(p.player)}</b><small>${p.name}</small>`:`<b>${p.name}</b>`}</span>${p.item?`<span class="itm" title="${ITEMNAME[p.ch]}">✨</span>`:""}${p.cpu?`<span class="cpu" title="Played by the computer">🤖</span>`:""}${p.slipper?`<span class="itm" title="Clara’s slipper: throw it to stop a mouse tail">👠</span>`:""}${p.plums?`<span class="itm plumct" title="Sugarplums: collect 3 to roll twice and pick a die"><img src="/plum.png?v=1" alt="">${p.plums}/3</span>`:""}${p.frozen?`<span class="itm" title="${p.frozen==="snow"?"Snowed in: misses the next turn":"Sipping cocoa: misses the next turn"}">${p.frozen==="snow"?"❄️":"☕"}</span>`:""}${p.ride>=0&&players[p.ride]?`<span class="itm" title="Riding on ${esc(label(players[p.ride]))}’s back">🐴</span>`:""}<span class="pos">${p.pos||"–"}</span></li>`).join("");
   players.forEach((p,i)=>{ const on=i===turn&&!over&&p.pos; p.ring.setAttribute("visibility",on?"visible":"hidden"); p.el.classList.toggle("active",!!on); p.el.querySelector("image").setAttribute("filter",on?"url(#glow)":"url(#lift)"); });
   players.filter(p=>p.pos).sort((a,b)=>(a.y-b.y)||((a.ride>=0)-(b.ride>=0))||(a.i===turn?1:-1)).forEach(p=>tokensG.appendChild(p.el));
 }
@@ -728,6 +733,30 @@ const LINES={
   gotplum:["🍬 {n} pockets a sugarplum ({c} of 3). Three let you roll twice and pick!","Ooh, a sugarplum for {n}! That’s {c} of 3."],
   piggy:["🐴 {n} hops onto {c}’s back for a free ride!","{n} climbs aboard {c}. Giddy-up!"],
   stay:["{n} decides to stay put."],
+  freeze:["❄️ Snow day! {n} buries {c} in a snowdrift. {c} misses a turn.","❄️ {n} whistles up a blizzard and {c} is snowed in for a turn."],
+  skipSnow:["❄️ {n} is snowed in and misses this turn.","❄️ Brrr! {n} is stuck in the snow. Turn skipped."],
+  skipCocoa:["☕ {n} is still sipping cocoa and sits this turn out.","☕ {n} finishes the last of the cocoa. Turn skipped."],
+  rockF:["🐴 {n} rocks {c} forward 2 to {to}.","🐴 Giddy-up! {n} sends {c} rocking ahead to {to}."],
+  rockB:["🐴 {n} rocks {c} back 2 to {to}.","🐴 Whoa there! {n} rocks {c} back to {to}."],
+  rockStart:["🐴 {n} rocks {c} right off the board, back to the start!"],
+  fanfare:["🎺 Ta-ra! {n} sounds the fanfare and {c} marches over to {to}.","🎺 {n} blows the trumpet and summons {c} to {to}."],
+  fanfareNone:["🎺 {n} plays a quiet little tune. Nobody is summoned."],
+  cocoaSip:["☕ {n} sits down with a mug of cocoa: {c} sugarplums, but misses the next turn.","☕ Ahh. {n} sips cocoa by the fire ({c} sugarplums) and will sit out a turn."],
+  cocoaGo:["☕ {n} sniffs the cocoa and keeps going.","☕ No time for cocoa! {n} marches on."],
+  globe:["🔮 {n} shakes the snow globe! Everyone else gets jostled.","🔮 Whoosh! {n} shakes the snow globe and the whole board wobbles."],
+  globeLadder:["{c} wobbles onto a ladder, up to {d}!"],
+  globeTail:["{c} wobbles onto a mouse tail, down to {d}!"],
+  globeSaved:["{c} wobbles onto a mouse tail, but Clara’s slipper saves the day."],
+  presentOpen:["🎁 {n} tears off the paper…","🎁 {n} tugs the ribbon…","🎁 {n} gives the present a little shake and opens it…"],
+  presentGive:["🎁 {n} hands the present to {c}. How generous… or is it?","🎁 {n} slides the present over to {c} with a wink.","🎁 {n} regifts it to {c}. Very festive. Very suspicious."],
+  pPlum:["It’s a sugarplum! 🍬 {n} has {c} of 3.","A sugarplum! 🍬 That’s {c} of 3 for {n}."],
+  pHop:["A spring pops out! {n} bounces {h} ahead to {to}.","Boing! A jack-in-the-box springs {n} {h} ahead to {to}."],
+  pFizz:["A spring pops out, but it would bounce {n} past the crown, so it fizzles."],
+  pCoal:["A lump of coal! {n} tumbles down a row to {to}.","Coal! Somebody’s on the naughty list. {n} drops a row to {to}."],
+  pCoal0:["A lump of coal! {n} tumbles all the way back to the start.","Coal! {n} drops off the bottom row, back to the start."],
+  pLadder:["…and lands on a ladder up to {d}!","…right onto a ladder. Up to {d}!"],
+  pTail:["…straight onto a mouse tail, down to {d}!","…onto a mouse tail and down to {d}. Bah, humbug."],
+  pSaved:["…onto a mouse tail, but Clara’s slipper bonks the mouse. Safe on {to}!"],
   deciding:["{n} is deciding…"],
   lost:["Squeak! The mice snatched {n}’s {it}.","Oh no, the mice made off with {n}’s {it}!","The Mouse King pinches {n}’s {it}. How rude."],
   swap:["🕰 Midnight! Drosselmeyer swirls his cape and swaps {a} and {b}!","🕰 The clock strikes twelve… poof! {a} and {b} trade places.","🕰 Bong! Drosselmeyer’s magic whisks {a} and {b} into each other’s spots."],
@@ -796,7 +825,7 @@ function loadLocal(){
 // draw everything from a state: positions, items, sugarplums, slippers, riders
 function drawState(st){
   build(st.n,st.pos,st.turn,st.over,st.items,st.chars);
-  players.forEach((p,i)=>{ p.plums=st.plums?st.plums[i]|0:0; p.slipper=!!(st.slipper&&st.slipper[i]); p.ride=st.ride?st.ride[i]:-1; if(p.ride>=0 && p.pos){ setPos(p,p.x,p.y); } });
+  players.forEach((p,i)=>{ p.plums=st.plums?st.plums[i]|0:0; p.slipper=!!(st.slipper&&st.slipper[i]); p.ride=st.ride?st.ride[i]:-1; p.frozen=st.frozen?st.frozen[i]||"":""; if(p.ride>=0 && p.pos){ setPos(p,p.x,p.y); } });
   asking= st.ask ? {e:"ask",slot:st.ask.slot,q:st.ask.q,opts:st.ask.opts} : null;
   renderPlayers(); refresh(); showChoices();
 }
@@ -1050,6 +1079,22 @@ async function playOne(ev){
     case "magic": say(lineBuf); await sleep(reduce?50:1600); await doMagic(ev); lineBuf=magicText(ev); say(lineBuf); break;
     case "piggy": { const c=players[ev.on]; p.ride=ev.on; Snd.step(); await tween(p,c.x,c.y,300); setPos(p,c.x,c.y); renderPlayers(); add(quip("piggy",{n:nm(p),c:nm(c)})); break; }
     case "stay": add(quip("stay",{n:nm(p)})); break;
+    case "present": await presentEvent(ev); break;
+    case "freeze": { const q=players[ev.who]; if(!q) break; Snd.magic(); q.frozen="snow"; snowOn(q.x,q.y-q.h*.5,q.h*q.ar+60,q.h+40,22); renderPlayers();
+      add(quip("freeze",{n:nm(p),c:nm(q)})); await sleep(900); break; }
+    case "skip": { if(!p) break; p.frozen=""; Snd.bump(); await shiver(p); renderPlayers(); add(quip(ev.why==="cocoa"?"skipCocoa":"skipSnow",{n:nm(p)})); await sleep(400); break; }
+    case "rock": { const q=players[ev.who]; if(!q) break; Snd.swish();
+      add(quip(ev.mid===0?"rockStart":ev.dir>0?"rockF":"rockB",{n:nm(p),c:nm(q),to:ev.mid}));
+      await moveOther(q,ev,1000); afterMove(ev); renderPlayers(); break; }
+    case "fanfare": { Snd.toot(); if(ev.who<0){ add(quip("fanfareNone",{n:nm(p)})); await sleep(500); break; }
+      const q=players[ev.who]; if(!q) break; add(quip("fanfare",{n:nm(p),c:nm(q),to:ev.mid}));
+      await moveOther(q,ev,1100); afterMove(ev); renderPlayers(); break; }
+    case "cocoa": if(ev.sip){ p.plums=ev.count; p.frozen="cocoa"; Snd.gain(); fxShow(sparkHtml(p.x,p.y-60,70,70,8,0),1300); renderPlayers(); add(quip("cocoaSip",{n:nm(p),c:ev.count})); }
+      else add(quip("cocoaGo",{n:nm(p)})); await sleep(300); break;
+    case "globe": { Snd.magic(); add(quip("globe",{n:nm(p)})); snowOn(627,640,1000,1000,46); await sleep(500);
+      await Promise.all(ev.moves.map(m=>moveOther(players[m.slot],m,700)));
+      ev.moves.forEach(m=>{ const q=players[m.slot]; if(!q) return; if(m.kind==="ladder") add(quip("globeLadder",{c:nm(q),d:m.dest})); if(m.kind==="tail") add(quip("globeTail",{c:nm(q),d:m.dest})); if(m.kind==="saved") add(quip("globeSaved",{c:nm(q)})); });
+      renderPlayers(); await sleep(300); break; }
     case "ask": asking=ev; if(players[ev.slot] && !mine(ev.slot)) add(quip("deciding",{n:nm(players[ev.slot])})); break;
     case "turn": {
       if(ev.win && mode==="local") reportLocal(ev.slot);
@@ -1061,6 +1106,75 @@ async function playOne(ev){
       else add((mode==="online" && turn===mySlot) ? `<strong>${quip("mine",{})}</strong>` : `<span style="opacity:.8">${quip("next",{n:nm(n)})}</span>`);
       break; }
   }
+}
+/* ---------- presents: a little box that flies to whoever opens it, shakes, and pops ---------- */
+function giftSvg(){
+  return `<g class="gbody"><rect x="-30" y="-44" width="60" height="44" rx="4" fill="#c8283c" stroke="#7d1020" stroke-width="2"/>
+    <rect x="-6" y="-44" width="12" height="44" fill="#f3c64b"/><rect x="-30" y="-27" width="60" height="9" fill="#f3c64b" opacity=".85"/></g>
+    <g class="glid"><rect x="-34" y="-56" width="68" height="14" rx="3" fill="#dc3a4e" stroke="#7d1020" stroke-width="2"/><rect x="-6" y="-56" width="12" height="14" fill="#f3c64b"/>
+    <ellipse cx="-13" cy="-62" rx="13" ry="7" fill="#f3c64b" stroke="#b8891d" stroke-width="2" transform="rotate(-22 -13 -62)"/>
+    <ellipse cx="13" cy="-62" rx="13" ry="7" fill="#f3c64b" stroke="#b8891d" stroke-width="2" transform="rotate(22 13 -62)"/><circle cx="0" cy="-59" r="5" fill="#e8b53a" stroke="#b8891d" stroke-width="2"/></g>`;
+}
+function inside(what,h){
+  if(what==="plum") return `<image href="/plum.png?v=1" x="-46" y="-104" width="92" height="46"/>`;
+  if(what==="coal") return `<g transform="translate(0 -80)"><path d="M-26,6 C-30,-8 -18,-20 -4,-18 C6,-28 24,-20 26,-6 C34,4 22,18 6,16 C-6,24 -24,18 -26,6Z" fill="#26211f" stroke="#0e0c0b" stroke-width="2"/>
+    <path d="M-12,-8 C-6,-13 2,-12 6,-8" fill="none" stroke="#8a807a" stroke-width="3" stroke-linecap="round"/><circle cx="12" cy="2" r="2.6" fill="#6e6560"/></g>`;
+  return `<g transform="translate(0 -60)"><path d="M0,0 l-12,-8 l24,-8 l-24,-8 l24,-8 l-12,-6" fill="none" stroke="#b8891d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="0" cy="-48" r="14" fill="#ffd76a" stroke="#b8891d" stroke-width="2"/><text x="0" y="-42" text-anchor="middle" font-size="17" font-weight="800" fill="#7d1020">+${h}</text></g>`;
+}
+function anim(ms,f){ if(reduce){ f(1); return Promise.resolve(); }
+  return new Promise(res=>{ const t0=performance.now(); (function g(t){ const k=Math.min(1,(t-t0)/ms); f(k); if(k<1) requestAnimationFrame(g); else res(); })(t0); }); }
+async function giftAnim(at,r,ev){
+  const g=el("g",{"class":"giftfx","pointer-events":"none"}); g.innerHTML=`<g class="gpos">${giftSvg()}</g>`;
+  document.getElementById("poster").appendChild(g);
+  const pos=g.firstChild, body=g.querySelector(".gbody"), lid=g.querySelector(".glid");
+  let [x,y]=center(at); y+=34; const place=(x,y,s=1,rot=0)=>pos.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(3)})`);
+  await anim(260,k=>place(x,y,(1-Math.pow(1-k,3))*1.15));
+  if(ev.to!==ev.slot){ const tx=r.x+28, ty=r.y+30, sx=x, sy=y;
+    await anim(700,k=>{ const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; place(sx+(tx-sx)*e, sy+(ty-sy)*e-Math.sin(Math.PI*k)*90, 1.15, k*360); }); x=tx; y=ty; }
+  await anim(560,k=>place(x,y,1.15,Math.sin(k*Math.PI*6)*10*(1-k*.4)));
+  Snd.gifts();
+  const pop=el("g",{}); pop.innerHTML=inside(ev.what,ev.h); pos.appendChild(pop);
+  await anim(520,k=>{ lid.setAttribute("transform",`translate(${(k*34).toFixed(1)} ${(-k*70).toFixed(1)}) rotate(${(k*40).toFixed(1)})`); lid.setAttribute("opacity",(1-k).toFixed(2));
+    pop.setAttribute("transform",`translate(0 ${(26*(1-k)).toFixed(1)}) scale(${(.3+.7*k).toFixed(3)})`); });
+  if(ev.what!=="coal") fxShow(sparkHtml(x,y-80,110,80,10,0),1400); else Snd.bump();
+  await sleep(ev.what==="plum"?700:500);
+  await anim(300,k=>{ g.setAttribute("opacity",(1-k).toFixed(2)); });
+  g.remove();
+}
+// move someone who isn't taking the turn: m = {from, mid, dest, kind}
+async function moveOther(q,m,ms){
+  if(!q) return;
+  tokensG.appendChild(q.el); q.ride=-1;
+  const [sx,sy]=center(1);
+  if(q.pos===0 || m.from===0){ q.el.setAttribute("visibility","visible"); setPos(q,sx-80,sy); }
+  if(m.mid===0){ await tween(q,sx-80,sy,ms); q.pos=0; q.el.setAttribute("visibility","hidden"); return; }
+  const [mx,my]=center(m.mid); await tween(q,mx,my,ms); q.pos=m.mid;
+  if(m.kind==="ladder"||m.kind==="tail") await slideAlong(q,m.mid,m.kind,[]);
+  if(m.kind==="saved"){ Snd.sparkle(); itemGained(q); q.slipper=false; }
+  q.pos=m.dest; const [cx,cy]=center(m.dest); setPos(q,cx,cy);
+}
+function afterMove(m){ if(m.kind==="ladder") add(quip("pLadder",{d:m.dest})); if(m.kind==="tail") add(quip("pTail",{d:m.dest})); if(m.kind==="saved") add(quip("pSaved",{to:m.mid})); }
+const FLAKE="M0,-9 L0,9 M-7.8,-4.5 L7.8,4.5 M-7.8,4.5 L7.8,-4.5";
+function snowOn(cx,cy,w,h,n){ if(reduce) return; let html="";
+  for(let i=0;i<n;i++){ const x=cx+(Math.random()-.5)*w, y=cy-h/2+Math.random()*h*.5, k=1.5+Math.random()*1.3;
+    html+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="flake" style="animation-delay:${(i*45)%900}ms"><path d="${FLAKE}" transform="scale(${k.toFixed(2)})" stroke="#5e9fd0" stroke-width="2.6" stroke-linecap="round"/><path d="${FLAKE}" transform="scale(${k.toFixed(2)})" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g></g>`; }
+  fxShow(html,2400); }
+async function shiver(q){ if(!q||!q.pos) return; const x=q.x, y=q.y; for(let k=0;k<4;k++){ setPos(q,x+(k%2?-5:5),y); await sleep(60); } setPos(q,x,y); }
+async function presentEvent(ev){
+  const giver=players[ev.slot], r=players[ev.to]; if(!giver||!r) return;
+  add(ev.to===ev.slot ? quip("presentOpen",{n:nm(r)}) : quip("presentGive",{n:nm(giver),c:nm(r)}));
+  await giftAnim(ev.at,r,ev);
+  if(ev.what==="plum"){ r.plums=ev.count; Snd.sparkle(); renderPlayers(); add(quip("pPlum",{n:nm(r),c:ev.count})); return; }
+  if(ev.kind==="fizz"){ add(quip("pFizz",{n:nm(r)})); return; }
+  if(ev.what==="hop") add(quip("pHop",{n:nm(r),h:ev.h,to:ev.mid}));
+  else add(quip(ev.mid===0?"pCoal0":"pCoal",{n:nm(r),to:ev.mid}));
+  if(ev.what==="hop" && ev.from>0) await walk(r,ev.from,ev.mid,[]); else { Snd.tail(); await moveOther(r,{...ev,kind:"go",dest:ev.mid},650); }
+  if(ev.mid===0){ renderPlayers(); return; }
+  if(ev.kind==="ladder"||ev.kind==="tail") await slideAlong(r,ev.mid,ev.kind,[]);
+  if(ev.kind==="saved"){ Snd.sparkle(); itemGained(r); r.slipper=false; }
+  afterMove(ev);
+  r.pos=ev.dest; const [cx,cy]=center(ev.dest); setPos(r,cx,cy); renderPlayers();
 }
 // whose decisions can be made on this device
 const mine=slot=>mode==="local" ? !(players[slot]&&players[slot].cpu) : slot===mySlot;
@@ -1075,7 +1189,16 @@ function showChoices(){
   if(a.q==="shield") h=B("throw",`👠 Throw the slipper (stay on ${o.at})`,"big")+B("slide",`Slide down to ${o.dest}`);
   if(a.q==="midnight") h=o.others.map(i=>B(i,`Swap with ${esc(label(players[i]))} (on ${players[i].pos})`)).join("")+B("grow","🎄 Grow the tree: everyone +2","big");
   if(a.q==="piggy") h=o.carriers.map(i=>B(i,`Hop on ${esc(label(players[i]))}’s back`,"big")).join("")+B("stay","Stay here");
-  const title={pick:"Pick a die",shield:"A mouse tail! Throw Clara’s slipper?",midnight:"Midnight! Your choice:",piggy:"Piggyback?"}[a.q];
+  const tag=t=>`${t}${E.JUMP[t]?(E.JUMP[t]>t?" 🪜":" 🐭"):""}`;
+  if(a.q==="freeze") h=o.others.map(i=>B(i,`❄️ Snow in ${esc(label(players[i]))} (on ${players[i].pos||"start"})`)).join("");
+  if(a.q==="rock") h=o.others.map(i=>{ const q=players[i], f=q.pos+2, b=Math.max(0,q.pos-2);
+    return (f<=100?B("f"+i,`${esc(label(q))} ▶ ${tag(f)}`):"")+(q.pos>0?B("b"+i,`${esc(label(q))} ◀ ${b?tag(b):"start"}`):""); }).join("");
+  if(a.q==="fanfare") h=o.others.map(i=>B(i,`🎺 Summon ${esc(label(players[i]))} (from ${players[i].pos||"start"})`)).join("")+B("none","No one");
+  if(a.q==="cocoa") h=B("sip","☕ Sip: get 2 sugarplums, miss your next turn","big")+B("go","Keep going");
+  if(a.q==="present") h=B("open","🎁 Open it myself","big")+o.others.map(i=>B(i,`Give it to ${esc(label(players[i]))}`)).join("");
+  const title={pick:"Pick a die",shield:"A mouse tail! Throw Clara’s slipper?",midnight:"Midnight! Your choice:",piggy:"Piggyback?",present:"🎁 A present! Open it, or give it away? Inside: a sugarplum, a spring ahead, or coal",
+    freeze:"❄️ Snow day! Who gets snowed in for a turn?",rock:"🐴 Rocking horse! Rock another player 2 forward ▶ or 2 back ◀:",
+    fanfare:"🎺 Fanfare! Summon someone to your square?",cocoa:"☕ Hot cocoa! Sit and sip?"}[a.q];
   choicesEl.innerHTML=`<span class="q">${title}</span>`+h; choicesEl.hidden=false;
   choicesEl.classList.remove("pulse"); void choicesEl.offsetWidth; choicesEl.classList.add("pulse");
   refresh();
