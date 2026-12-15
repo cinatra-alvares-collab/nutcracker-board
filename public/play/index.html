@@ -454,7 +454,7 @@ body.people-only .namerow .pp,body.people-only #dlgSeg button[data-n="vs"],body.
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
-const BUILD="17";   // must match the server; a page from an older build reloads itself
+const BUILD="18";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -766,8 +766,8 @@ d.insertAdjacentHTML("beforeend",'<filter id="glow" x="-40%" y="-40%" width="180
 })();
 function figure(c,ch){ const h=c.h, w=h*c.ar;
   return `<ellipse cx="0" cy="0" rx="${(w*.36).toFixed(1)}" ry="6" fill="rgba(40,10,10,.28)"/>
-  <ellipse class="ring" cx="0" cy="0" rx="${(w*.48+6).toFixed(1)}" ry="11" fill="rgba(246,214,122,.35)" stroke="#f6d67a" stroke-width="3" stroke-dasharray="6 4" visibility="hidden"/>
-  <g class="lift"><g class="bob"><g class="flip"><image class="halo" href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}" filter="url(#glow)" visibility="hidden"/>${itemLayer(c,ch,"back")}<image class="fig" href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}" filter="url(#lift)"/>${itemLayer(c,ch,"front")}</g></g></g>
+  <ellipse class="ring" cx="0" cy="0" rx="${(w*.5+8).toFixed(1)}" ry="13" fill="rgba(246,214,122,.45)" stroke="#e8b53a" stroke-width="4" stroke-dasharray="7 4" visibility="hidden"/>
+  <g class="lift"><g class="bob"><g class="flip">${itemLayer(c,ch,"back")}<image class="fig" href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}"/>${itemLayer(c,ch,"front")}</g></g></g>
   <text class="mark" x="${(w*.3).toFixed(1)}" y="${(-h-4).toFixed(1)}" font-size="34" text-anchor="middle" visibility="hidden"></text>
   <g class="nametag" visibility="hidden"><rect y="4" height="36" rx="18" fill="#fdf5e8" stroke="${c.c}" stroke-width="3"/><text y="30" text-anchor="middle" font-size="26" font-weight="700" fill="${c.c}"></text></g>`; }
 function setMark(p){ const m=p.el.querySelector(".mark"); if(!m) return; const t=p.frozen==="snow"?"❄️":p.frozen==="cocoa"?"☕":"";
@@ -823,16 +823,28 @@ function renderPlayers(){
   players.forEach((p,i)=>{ p.player=namesFor(i); setTag(p); setMark(p); });
   playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:32px;width:auto;flex:none"><span class="who">${p.player?`<b>${esc(p.player)}</b><small>${p.name}</small>`:`<b>${p.name}</b>`}</span>${p.item?`<span class="itm" title="${ITEMNAME[p.ch]}">✨</span>`:""}${p.cpu?`<span class="cpu" title="Played by the computer">🤖</span>`:""}${p.slipper?`<span class="itm" title="Clara’s slipper: throw it to stop a mouse tail">👠</span>`:""}${p.plums?`<span class="itm plumct" title="Sugarplums: collect 3 to roll twice and pick a die"><img src="/plum.png?v=1" alt="">${p.plums}/3</span>`:""}${p.frozen?`<span class="itm" title="${p.frozen==="snow"?"Snowed in: misses the next turn":"Sipping cocoa: misses the next turn"}">${p.frozen==="snow"?"❄️":"☕"}</span>`:""}${p.ride>=0&&players[p.ride]?`<span class="itm" title="Riding on ${esc(label(players[p.ride]))}’s back">🐴</span>`:""}<span class="pos">${p.pos||"–"}</span></li>`).join("");
   players.forEach((p,i)=>{ const on=!!(i===turn&&!over&&p.pos);
-    if(p.on!==on){ p.on=on; p.ring.setAttribute("visibility",on?"visible":"hidden"); p.el.classList.toggle("active",on); p.el.querySelector(".halo").setAttribute("visibility",on?"inherit":"hidden"); } });
+    if(p.on!==on){ p.on=on; p.ring.setAttribute("visibility",on?"visible":"hidden"); p.el.classList.toggle("active",on); } });
   stackTokens();
 }
 // keep tokens lower on the board in front, the current player in front of a tie, riders on top;
 // only move the ones that are out of place, so nothing is re-inserted (which restarts its animation and makes it flicker)
 function stackTokens(){
-  const want=players.filter(p=>p.pos).sort((a,b)=>(a.y-b.y)||((a.ride>=0)-(b.ride>=0))||(a.i===turn?1:-1)||(a.i-b.i)).map(p=>p.el);
-  const kids=[...tokensG.children].filter(e=>want.includes(e));
-  if(kids.length===want.length && kids.every((e,k)=>e===want[k])) return;
-  want.forEach(e=>{ if(tokensG.lastElementChild!==e) tokensG.appendChild(e); });
+  // Safari blanks a picture for a frame whenever it is moved in the page, so only move one
+  // when two characters really overlap and the wrong one is in front
+  const live=players.filter(p=>p.pos);
+  const box=p=>{ const o=p.ride>=0&&players[p.ride]?[10,0]:(OFF[p.i]||[0,0]); return {x:p.x+o[0], y:p.y+o[1], w:p.h*p.ar, h:p.h}; };
+  const above=(a,b)=>{ if(a.ride===b.i) return true; if(b.ride===a.i) return false;      // riders sit on top of their carrier
+    const A=box(a), B=box(b); if(Math.abs(A.y-B.y)>2) return A.y>B.y; return a.i>b.i; };   // lower on the board is in front
+  const overlap=(a,b)=>{ if(a.ride===b.i||b.ride===a.i) return true; const A=box(a), B=box(b);
+    return Math.abs(A.x-B.x)<(A.w+B.w)/2*.85 && Math.abs(A.y-B.y)<Math.max(A.h,B.h)*.9; };
+  for(let guard=0; guard<8; guard++){
+    const kids=[...tokensG.children]; let fix=null;
+    for(const a of live) for(const b of live){ if(a===b||!overlap(a,b)||!above(a,b)) continue;
+      if(kids.indexOf(a.el)<kids.indexOf(b.el)){ fix=a; break; } }
+    if(!fix) return;
+    let target=null; for(const e of [...tokensG.children].reverse()){ const q=live.find(p=>p.el===e); if(q && q!==fix && overlap(fix,q) && above(fix,q)){ target=e; break; } }
+    if(target) tokensG.insertBefore(fix.el,target.nextSibling); else break;
+  }
 }
 function toFront(e){ if(tokensG.lastElementChild!==e) tokensG.appendChild(e); }
 const say=h=>statusEl.innerHTML=h;
@@ -1210,7 +1222,6 @@ async function playOne(ev){
     case "move": {
       if(!p) break;
       if(!ev.plum){ lineBuf=""; await rollDie(ev.v); } else showDie(ev.v);
-      toFront(p.el);
       const riders=(ev.riders||[]).map(i=>players[i]).filter(Boolean);
       if(ev.kind==="bump"){ Snd.bump(); add(quip("bump",{n:nm(p),v:ev.v,need:100-ev.from,from:ev.from})); break; }
       await walk(p,ev.from,ev.to,riders); popIcon(ev.to);
@@ -1304,7 +1315,7 @@ async function giftAnim(at,r,ev){
 // move someone who isn't taking the turn: m = {from, mid, dest, kind}
 async function moveOther(q,m,ms){
   if(!q) return;
-  toFront(q.el); q.ride=-1;
+  q.ride=-1;
   const [sx,sy]=center(1);
   if(q.pos===0 || m.from===0){ q.el.setAttribute("visibility","visible"); setPos(q,sx-80,sy); }
   if(m.mid===0){ await tween(q,sx-80,sy,ms); q.pos=0; q.el.setAttribute("visibility","hidden"); return; }
@@ -1330,7 +1341,7 @@ function snowOn(cx,cy,w,h,n){ if(reduce) return; let html="";
   for(let i=0;i<n;i++){ const x=cx+(Math.random()-.5)*w, y=cy-h/2+Math.random()*h*.5, k=1.5+Math.random()*1.3;
     html+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="flake" style="animation-delay:${(i*45)%900}ms"><path d="${FLAKE}" transform="scale(${k.toFixed(2)})" stroke="#5e9fd0" stroke-width="2.6" stroke-linecap="round"/><path d="${FLAKE}" transform="scale(${k.toFixed(2)})" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g></g>`; }
   fxShow(html,2400); }
-async function shiver(q){ if(!q||!q.pos) return; const x=q.x, y=q.y; for(let k=0;k<4;k++){ setPos(q,x+(k%2?-5:5),y); await sleep(60); } setPos(q,x,y); }
+async function shiver(q){ if(!q||!q.pos) return; const x=q.x, y=q.y, d=q.dir; for(let k=0;k<4;k++){ setPos(q,x+(k%2?-5:5),y); q.dir=d; await sleep(60); } setPos(q,x,y); q.dir=d; setPos(q,x,y); }
 const GIFTNAME={plum:"a sugarplum",hop:"a spring",coal:"coal"};
 function treeReveal(ev){ if(!ev.tree || !ev.boxes) return; const rest=ev.boxes.filter((b,i)=>i!==ev.box); add(quip("treeReveal",{a:GIFTNAME[rest[0]],b:GIFTNAME[rest[1]]})); }
 async function presentEvent(ev){
@@ -1637,7 +1648,7 @@ rollBtn.addEventListener("click",()=>{
   Snd.resume();
   if(!canRoll()) return;
   if(mode==="online"){
-    pendingRoll=true; refresh(); wsSend({t:"roll",plum:plumOn}); plumOn=false;
+    const usePlum=plumOn; plumOn=false; pendingRoll=true; wsSend({t:"roll",plum:usePlum}); refresh();
     setTimeout(()=>{ if(pendingRoll){ pendingRoll=false; refresh(); } },3000);
     return;
   }
