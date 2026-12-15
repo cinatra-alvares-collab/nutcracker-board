@@ -123,7 +123,7 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 .top{margin:0 0 -4px}
 .top a{font-family:var(--serif); font-weight:700; color:var(--crimson); text-decoration:none; font-size:1rem}
 .top a:hover{text-decoration:underline}
-#tokens .active .bob{animation:bob 1.1s ease-in-out infinite}
+/* no idle bob: restarting it made the pieces jump */
 @keyframes bob{50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){ .die.roll{animation:none} #tokens .active .bob{animation:none} }
 @media (max-height:560px) and (orientation:landscape), (max-width:420px){
@@ -246,6 +246,22 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
 .players .itm{flex:none; font-size:1rem; margin-right:2px}
 .players .plumct{display:inline-flex; align-items:center; gap:2px; font:700 .8rem var(--serif); color:#6a1d7a}
 .players .plumct img{height:14px; width:auto}
+/* the turn bar: a soft rounded panel, die, a steady-width button, then the commentary */
+.stage .turnbar{border-radius:30px; padding:14px 24px 14px 16px; column-gap:20px}
+.stage .turnbar .die{--die:74px}
+.stage .turnbar .turn-side{gap:22px; align-items:center}
+.stage .turnbar .rollcol{width:200px}
+.stage .turnbar #rollBtn{white-space:normal; line-height:1.15; min-height:2.7em; padding:.55em 1em}
+.stage .turnbar .saycol{border-left:2px dashed rgba(212,42,58,.28); padding-left:20px; min-height:74px; align-content:center}
+.stage .turnbar .status{font-size:1.06rem; line-height:1.38; margin:0}
+@media (max-width:560px){ .stage .turnbar{border-radius:24px; padding:10px 14px 10px 10px; column-gap:12px} .stage .turnbar .die{--die:58px}
+  .stage .turnbar .turn-side{gap:8px} .stage .turnbar .rollcol{width:100%} .stage .turnbar .saycol{border-left:0; padding-left:0; min-height:0}
+  .stage .turnbar .status{font-size:1rem} }
+@media (orientation:landscape) and (max-height:560px) and (min-width:600px){ .stage .turnbar{border-radius:22px; padding:10px} .stage .turnbar .rollcol{width:100%}
+  .stage .turnbar .saycol{border-left:0; padding-left:0; min-height:0} .stage .turnbar .die{--die:54px} }
+/* watching someone else choose */
+.choices.watch button{opacity:.6; cursor:default; box-shadow:none; filter:saturate(.7)}
+.choices.watch button.chosen{opacity:1; filter:none; outline:3px solid var(--gold); outline-offset:2px; transform:scale(1.06); transition:transform .2s}
 /* long commentary never pushes the roll bar off the screen */
 .stage .turnbar .status{max-height:4.1em; overflow-y:auto; overscroll-behavior:contain}
 /* character picker and person / computer switch */
@@ -404,12 +420,12 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
   </form>
 </dialog>
 
-<script src="/engine.js?v=7"></script>
+<script src="/engine.js?v=9"></script>
 <script>
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
-const BUILD="13";   // must match the server; a page from an older build reloads itself
+const BUILD="15";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -699,14 +715,15 @@ d.insertAdjacentHTML("beforeend",'<filter id="glow" x="-40%" y="-40%" width="180
 function figure(c,ch){ const h=c.h, w=h*c.ar;
   return `<ellipse cx="0" cy="0" rx="${(w*.36).toFixed(1)}" ry="6" fill="rgba(40,10,10,.28)"/>
   <ellipse class="ring" cx="0" cy="0" rx="${(w*.48+6).toFixed(1)}" ry="11" fill="rgba(246,214,122,.35)" stroke="#f6d67a" stroke-width="3" stroke-dasharray="6 4" visibility="hidden"/>
-  <g class="lift"><g class="bob"><g class="flip">${itemLayer(c,ch,"back")}<image href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}" filter="url(#lift)"/>${itemLayer(c,ch,"front")}</g></g></g>
+  <g class="lift"><g class="bob"><g class="flip"><image class="halo" href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}" filter="url(#glow)" visibility="hidden"/>${itemLayer(c,ch,"back")}<image class="fig" href="${c.src}" x="${(-w/2).toFixed(1)}" y="${-h}" width="${w.toFixed(1)}" height="${h}" filter="url(#lift)"/>${itemLayer(c,ch,"front")}</g></g></g>
   <text class="mark" x="${(w*.3).toFixed(1)}" y="${(-h-4).toFixed(1)}" font-size="34" text-anchor="middle" visibility="hidden"></text>
   <g class="nametag" visibility="hidden"><rect y="4" height="36" rx="18" fill="#fdf5e8" stroke="${c.c}" stroke-width="3"/><text y="30" text-anchor="middle" font-size="26" font-weight="700" fill="${c.c}"></text></g>`; }
 function setMark(p){ const m=p.el.querySelector(".mark"); if(!m) return; const t=p.frozen==="snow"?"❄️":p.frozen==="cocoa"?"☕":"";
-  m.textContent=t; m.setAttribute("visibility",t&&p.pos?"inherit":"hidden"); }
+  const v=t&&p.pos?"inherit":"hidden"; if(m.textContent!==t) m.textContent=t; if(m.getAttribute("visibility")!==v) m.setAttribute("visibility",v); }
 function setTag(p){
   const g=p.el.querySelector(".nametag"), t=g.querySelector("text"), r=g.querySelector("rect");
   if(!p.player){ g.setAttribute("visibility","hidden"); return; }
+  if(t.textContent===p.player && g.getAttribute("visibility")==="inherit") return;
   t.textContent=p.player; g.setAttribute("visibility","inherit");
   let w=p.player.length*14+26; try{ const L=t.getComputedTextLength(); if(L>0) w=L+28; }catch(e){}
   r.setAttribute("x",(-w/2).toFixed(1)); r.setAttribute("width",w.toFixed(1));
@@ -753,9 +770,19 @@ function linear(p,x,y,ms){
 function renderPlayers(){
   players.forEach((p,i)=>{ p.player=namesFor(i); setTag(p); setMark(p); });
   playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:32px;width:auto;flex:none"><span class="who">${p.player?`<b>${esc(p.player)}</b><small>${p.name}</small>`:`<b>${p.name}</b>`}</span>${p.item?`<span class="itm" title="${ITEMNAME[p.ch]}">✨</span>`:""}${p.cpu?`<span class="cpu" title="Played by the computer">🤖</span>`:""}${p.slipper?`<span class="itm" title="Clara’s slipper: throw it to stop a mouse tail">👠</span>`:""}${p.plums?`<span class="itm plumct" title="Sugarplums: collect 3 to roll twice and pick a die"><img src="/plum.png?v=1" alt="">${p.plums}/3</span>`:""}${p.frozen?`<span class="itm" title="${p.frozen==="snow"?"Snowed in: misses the next turn":"Sipping cocoa: misses the next turn"}">${p.frozen==="snow"?"❄️":"☕"}</span>`:""}${p.ride>=0&&players[p.ride]?`<span class="itm" title="Riding on ${esc(label(players[p.ride]))}’s back">🐴</span>`:""}<span class="pos">${p.pos||"–"}</span></li>`).join("");
-  players.forEach((p,i)=>{ const on=i===turn&&!over&&p.pos; p.ring.setAttribute("visibility",on?"visible":"hidden"); p.el.classList.toggle("active",!!on); p.el.querySelector("image").setAttribute("filter",on?"url(#glow)":"url(#lift)"); });
-  players.filter(p=>p.pos).sort((a,b)=>(a.y-b.y)||((a.ride>=0)-(b.ride>=0))||(a.i===turn?1:-1)).forEach(p=>tokensG.appendChild(p.el));
+  players.forEach((p,i)=>{ const on=!!(i===turn&&!over&&p.pos);
+    if(p.on!==on){ p.on=on; p.ring.setAttribute("visibility",on?"visible":"hidden"); p.el.classList.toggle("active",on); p.el.querySelector(".halo").setAttribute("visibility",on?"inherit":"hidden"); } });
+  stackTokens();
 }
+// keep tokens lower on the board in front, the current player in front of a tie, riders on top;
+// only move the ones that are out of place, so nothing is re-inserted (which restarts its animation and makes it flicker)
+function stackTokens(){
+  const want=players.filter(p=>p.pos).sort((a,b)=>(a.y-b.y)||((a.ride>=0)-(b.ride>=0))||(a.i===turn?1:-1)||(a.i-b.i)).map(p=>p.el);
+  const kids=[...tokensG.children].filter(e=>want.includes(e));
+  if(kids.length===want.length && kids.every((e,k)=>e===want[k])) return;
+  want.forEach(e=>{ if(tokensG.lastElementChild!==e) tokensG.appendChild(e); });
+}
+function toFront(e){ if(tokensG.lastElementChild!==e) tokensG.appendChild(e); }
 const say=h=>statusEl.innerHTML=h;
 const esc=t=>String(t).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const cleanName=t=>String(t||"").replace(/[\u0000-\u001f\u007f]/g,"").replace(/\s+/g," ").trim().slice(0,16);
@@ -904,7 +931,7 @@ function refresh(){
 }
 function prompt0(){
   if(over || !players[turn]) return;
-  if(waitingForOpponent()){ say(`Looking for an opponent… This usually takes a moment if someone else is looking too. You can also send a friend the code <strong>${code}</strong>.`); return; }
+  if(waitingForOpponent()){ say(`Looking for an opponent… or send a friend the code <strong>${code}</strong>.`); return; }
   if(mode==="online" && !isPublic && liveCount()<2 && players.every(p=>p.pos===0)){ say(`Share the code <strong>${code}</strong> so up to 5 friends can join, or roll to start on your own.`); return; }
   const p=players[turn];
   if(mode==="online" && turn===mySlot) say(`Your turn, ${nm(p)}! Give that die a festive shake.`);
@@ -1089,9 +1116,17 @@ function reportLocal(winner){
   if(!list.length) return;
   try{ fetch("/api/result",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({players:list}),keepalive:true}); }catch(e){}
 }
+async function showChosen(ev){
+  if(choicesEl.hidden || !choicesEl.classList.contains("watch")) return;
+  const key=JSON.stringify(ev.choice);
+  const b=[...choicesEl.querySelectorAll("button")].find(x=>x.dataset.c===key) || (ev.q==="present" && ev.choice==="open" ? choicesEl.querySelector("button") : null);
+  if(!b) return;
+  b.classList.add("chosen"); Snd.sparkle(); await sleep(900);
+}
 async function playEvents(evs){
   tallyLocal(evs);
   if(!evs || !evs.length) return;
+  if(evs[0].e==="chose") await showChosen(evs[0]);
   autoZoom(); busy=true; asking=null; showChoices(); refresh();
   for(const ev of evs) await playOne(ev);
   busy=false; renderPlayers(); refresh(); saveLocal();
@@ -1101,12 +1136,12 @@ async function playOne(ev){
   const p=players[ev.slot];
   switch(ev.e){
     case "dismount": if(p){ p.ride=-1; setPos(p,p.x,p.y); } break;
-    case "dice": lineBuf=""; await rollDie(ev.dice[0]); await sleep(120); await rollDie(ev.dice[1]);
+    case "dice": plumOn=false; if(p && ev.plums!=null){ p.plums=ev.plums; renderPlayers(); refresh(); } lineBuf=""; await rollDie(ev.dice[0]); await sleep(120); await rollDie(ev.dice[1]);
       add(quip("plum",{n:nm(p),a:ev.dice[0],b:ev.dice[1]})); break;
     case "move": {
       if(!p) break;
       if(!ev.plum){ lineBuf=""; await rollDie(ev.v); } else showDie(ev.v);
-      tokensG.appendChild(p.el);
+      toFront(p.el);
       const riders=(ev.riders||[]).map(i=>players[i]).filter(Boolean);
       if(ev.kind==="bump"){ Snd.bump(); add(quip("bump",{n:nm(p),v:ev.v,need:100-ev.from,from:ev.from})); break; }
       await walk(p,ev.from,ev.to,riders); popIcon(ev.to);
@@ -1198,7 +1233,7 @@ async function giftAnim(at,r,ev){
 // move someone who isn't taking the turn: m = {from, mid, dest, kind}
 async function moveOther(q,m,ms){
   if(!q) return;
-  tokensG.appendChild(q.el); q.ride=-1;
+  toFront(q.el); q.ride=-1;
   const [sx,sy]=center(1);
   if(q.pos===0 || m.from===0){ q.el.setAttribute("visibility","visible"); setPos(q,sx-80,sy); }
   if(m.mid===0){ await tween(q,sx-80,sy,ms); q.pos=0; q.el.setAttribute("visibility","hidden"); return; }
@@ -1246,8 +1281,9 @@ const choicesEl=document.getElementById("choices");
 function showChoices(){
   const a=asking; choicesEl.hidden=true; choicesEl.innerHTML="";
   if(!a || busy || over || !players[a.slot]) return;
-  if(!mine(a.slot)){ if(mode==="local") cpuAnswer(); return; }
-  const me=players[a.slot], o=a.opts, B=(c,h,cls="")=>`<button type="button" class="${cls}" data-c='${JSON.stringify(c)}'>${h}</button>`;
+  const watching=!mine(a.slot);
+  if(watching && mode==="local") cpuAnswer();
+  const me=players[a.slot], o=a.opts, B=(c,h,cls="")=>`<button type="button" class="${cls}" data-c='${JSON.stringify(c)}'${watching?" disabled":""}>${h}</button>`;
   let h="";
   if(a.q==="pick") h=o.dice.map((v,i)=>{ const t=me.pos+v>100?me.pos:(JUMP[me.pos+v]||me.pos+v); return B(i,`<b class="dd">${v}</b> → ${t}${t>me.pos+v?" 🪜":t<me.pos+v&&me.pos+v<=100?" 🐭":""}`,"big"); }).join("");
   if(a.q==="shield") h=B("throw",`👠 Throw the slipper (stay on ${o.at})`,"big")+B("slide",`Slide down to ${o.dest}`);
@@ -1263,14 +1299,16 @@ function showChoices(){
   const title={pick:"Pick a die",shield:"A mouse tail! Throw Clara’s slipper?",midnight:"Midnight! Your choice:",piggy:"Piggyback?",present:"🎁 A present! Open it, or give it away? Inside: a sugarplum, a spring ahead, or coal",
     freeze:"❄️ Snow day! Who gets snowed in for a turn?",rock:"🐴 Rocking horse! Rock another player 2 forward ▶ or 2 back ◀:",
     fanfare:"🎺 Fanfare! Summon someone to your square?",cocoa:"☕ Hot cocoa! Sit and sip?"}[a.q];
-  choicesEl.innerHTML=`<span class="q">${title}</span>`+h; choicesEl.hidden=false;
+  const head=watching ? `${esc(label(me))} is choosing: ${title}` : title;
+  choicesEl.classList.toggle("watch",watching);
+  choicesEl.innerHTML=`<span class="q">${head}</span>`+h; choicesEl.hidden=false;
   choicesEl.classList.remove("pulse"); void choicesEl.offsetWidth; choicesEl.classList.add("pulse");
   refresh();
   try{ const r=choicesEl.getBoundingClientRect(); if(r.bottom>innerHeight || r.top<0) choicesEl.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
-  const f=choicesEl.querySelector("button"); if(f && !matchMedia("(hover:none)").matches) f.focus({preventScroll:true});
+  const f=choicesEl.querySelector("button:not([disabled])"); if(f && !watching && !matchMedia("(hover:none)").matches) f.focus({preventScroll:true});
 }
 choicesEl.addEventListener("click",e=>{
-  const b=e.target.closest("button"); if(!b || !asking) return;
+  const b=e.target.closest("button"); if(!b || !asking || b.disabled || !mine(asking.slot)) return;
   const choice=JSON.parse(b.dataset.c), a=asking; asking=null; choicesEl.hidden=true; Snd.resume(); refresh();
   if(mode==="online"){ wsSend({t:"answer",choice}); return; }
   localAnswer(a.slot,choice);
@@ -1278,7 +1316,7 @@ choicesEl.addEventListener("click",e=>{
 function localAnswer(slot,choice){ const ev=E.answer(S,slot,choice,n=>Math.floor(Math.random()*n)); enqueue(()=>playEvents(ev)); }
 let cpuAskTimer=null;
 function cpuAnswer(){ clearTimeout(cpuAskTimer); const a=asking;
-  cpuAskTimer=setTimeout(()=>{ if(asking!==a || mode!=="local") return; asking=null; localAnswer(a.slot,E.auto(S)); },reduce?150:1300); }
+  cpuAskTimer=setTimeout(()=>{ if(asking!==a || mode!=="local") return; asking=null; localAnswer(a.slot,E.auto(S)); },reduce?150:1900); }
 
 /* ---------- online play (the server keeps the game) ---------- */
 let ws=null, wantOnline=false, retry=0, retryTimer=null, lastMsg=0, firstSync=false;
