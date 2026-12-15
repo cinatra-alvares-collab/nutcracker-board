@@ -89,18 +89,23 @@ function snapshot(room) {
     pos: room.pos.slice(), items: room.pos.map((_, i) => !!room.items[i]), turn: room.turn, over: room.over,
     vacant: room.seats.map((s, i) => (s.ws ? -1 : i)).filter(i => i >= 0),
     names: room.seats.map(s => s.name || ""),
+    chars: room.seats.map(s => s.char),
   };
 }
 function send(ws, msg) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg)); }
 function broadcast(room, msg) { room.seats.forEach(s => send(s.ws, msg)); }
 
-function seat(room, ws, token, name) {
+function seat(room, ws, token, name, pref) {
   // Reclaim a seat with a matching token (rejoining after a dropped connection)
   let i = token ? room.seats.findIndex(s => s.token === token) : -1;
   if (i < 0) i = room.seats.findIndex(s => !s.ws);           // an empty seat
   if (i < 0 && room.seats.length < room.max) {               // a brand-new seat
     i = room.seats.length;
-    room.seats.push({ token: null, ws: null, name: "" });
+    // a newcomer plays the character they picked, if nobody in the game has it yet
+    const taken = room.seats.map(x => x.char);
+    let ch = Number.isInteger(pref) && pref >= 0 && pref < 4 && !taken.includes(pref) ? pref : -1;
+    if (ch < 0) ch = [0, 1, 2, 3].find(c => !taken.includes(c));
+    room.seats.push({ token: null, ws: null, name: "", char: ch });
     room.pos.push(0); room.items.push(false);
   }
   if (i < 0) return -1;
@@ -149,7 +154,7 @@ function unseat(ws, immediate) {
 /* items and Drosselmeyer's midnight magic (the same rules run in the page for one-phone games) */
 const HOME = [[54], [52, 69], [36, 45], [14]];   // where each character (or, for the Nutcracker, his crown) appears on the board
 const CLOCK = 22;                               // Drosselmeyer's clock: landing here strikes midnight
-function extras(pos, items, slot, kind, rnd) {
+function extras(pos, items, slot, kind, rnd, chars) {
   const r = { gains: [], lose: false, magic: null };
   if (kind === "tail" && items[slot]) { items[slot] = false; r.lose = true; }
   if (pos[slot] === CLOCK) {
@@ -165,7 +170,7 @@ function extras(pos, items, slot, kind, rnd) {
     }
   }
   const check = new Set([slot, ...(r.magic ? r.magic.moves.map(x => x.slot) : [])]);
-  check.forEach(i => { if (!items[i] && (HOME[i] || []).includes(pos[i])) { items[i] = true; r.gains.push(i); } });
+  check.forEach(i => { if (!items[i] && (HOME[chars[i]] || []).includes(pos[i])) { items[i] = true; r.gains.push(i); } });
   return r;
 }
 function roll(ws) {
@@ -183,7 +188,7 @@ function roll(ws) {
   room.pos[slot] = dest; room.started = true;
   if (win) room.over = true;
   while (room.items.length < room.pos.length) room.items.push(false);
-  const ex = win ? { gains: [], lose: false, magic: null } : extras(room.pos, room.items, slot, kind, n => crypto.randomInt(n));
+  const ex = win ? { gains: [], lose: false, magic: null } : extras(room.pos, room.items, slot, kind, n => crypto.randomInt(n), room.seats.map(x => x.char));
   const again = !win && v === 6;                              // a six earns another roll
   room.turn = (win || again) ? slot : nextSlot(room, slot);
   room.busyUntil = now + (ex.magic ? 4200 : 400);
@@ -198,15 +203,15 @@ function restart(ws) {
   broadcast(room, snapshot(room));
   broadcast(room, { t: "note", text: "restart", slot: ws.slot });
 }
-function quick(ws, name) {
+function quick(ws, name, pref) {
   // Pair with someone already waiting, otherwise open a public room and wait.
   for (const room of rooms.values()) {
     if (!room.public || room.over) continue;
     const live = room.seats.filter(s => s.ws).length;
-    if (live === 1 && room.seats.length < room.max && !room.started) return seat(room, ws, null, name);
+    if (live === 1 && room.seats.length < room.max && !room.started) return seat(room, ws, null, name, pref);
   }
   const room = makeRoom(true);
-  return seat(room, ws, null, name);
+  return seat(room, ws, null, name, pref);
 }
 
 /* ---------------- websocket ---------------- */
@@ -220,17 +225,17 @@ wss.on("connection", ws => {
     if (!m || typeof m.t !== "string") return;
     ws.isAlive = true;
     switch (m.t) {
-      case "create": unseat(ws, true); seat(makeRoom(false), ws, null, m.name); break;
+      case "create": unseat(ws, true); seat(makeRoom(false), ws, null, m.name, m.char); break;
       case "join": {
         const code = String(m.code || "").toUpperCase().slice(0, 4);
         const room = rooms.get(code);
         if (!room) return send(ws, { t: "nogame", code });
         if (ws.room === room) return;
         unseat(ws, true);
-        if (seat(room, ws, typeof m.token === "string" ? m.token : null, m.name) < 0) send(ws, { t: "full", code });
+        if (seat(room, ws, typeof m.token === "string" ? m.token : null, m.name, m.char) < 0) send(ws, { t: "full", code });
         break;
       }
-      case "quick": unseat(ws, true); quick(ws, m.name); break;
+      case "quick": unseat(ws, true); quick(ws, m.name, m.char); break;
       case "name": {
         const room = ws.room; if (!room) break;
         const s = room.seats[ws.slot]; if (!s || s.ws !== ws) break;
