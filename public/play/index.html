@@ -309,6 +309,16 @@ body.people-only .namerow .pp,body.people-only #dlgSeg button[data-n="vs"],body.
 .choices .rname{display:inline-flex; align-items:center; gap:4px; font:700 .85rem var(--serif); color:var(--crimson); min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .choices button.mini{padding:.22em .55em; font-size:.8rem}
 .choices.watch button.chosen.chip,.choices.watch button.chosen.mini{transform:scale(1.08)}
+.choices .treeboxes{display:flex; gap:14px; width:100%; justify-content:flex-start; padding:2px 0 4px}
+.choices button.giftbox{position:relative; width:58px; height:54px; padding:0; border-radius:8px; border:2px solid #7d1020; box-shadow:0 3px 0 rgba(0,0,0,.25); overflow:visible}
+.choices button.giftbox.g0{background:linear-gradient(90deg,transparent 42%,#f3c64b 42%,#f3c64b 58%,transparent 58%),#c8283c}
+.choices button.giftbox.g1{background:linear-gradient(90deg,transparent 42%,#f6e6b8 42%,#f6e6b8 58%,transparent 58%),#2f7d3f; border-color:#174a22}
+.choices button.giftbox.g2{background:linear-gradient(90deg,transparent 42%,#f3c64b 42%,#f3c64b 58%,transparent 58%),#2f5fb8; border-color:#18306a}
+.choices button.giftbox .bow{position:absolute; left:50%; top:-12px; width:26px; height:14px; transform:translateX(-50%); background:radial-gradient(circle at 30% 60%,#f3c64b 0 45%,transparent 47%),radial-gradient(circle at 70% 60%,#f3c64b 0 45%,transparent 47%)}
+.choices button.giftbox .lid{position:absolute; left:-4px; right:-4px; top:-2px; height:12px; border-radius:4px; background:inherit; border:2px solid rgba(0,0,0,.3)}
+.choices button.giftbox:hover:not([disabled]){transform:translateY(-3px) rotate(-3deg)}
+.fx-tree{transform-box:view-box; animation:treeshake 1.2s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes treeshake{0%{transform:none}12%{transform:rotate(-5deg)}26%{transform:rotate(4.5deg)}40%{transform:rotate(-4deg)}54%{transform:rotate(3deg)}68%{transform:rotate(-2deg)}82%{transform:rotate(1deg)}100%{transform:none}}
 .choices .dd{display:inline-grid; place-items:center; width:1.5em; height:1.5em; border-radius:6px; background:#fff; color:var(--crimson); margin-right:2px}
 @media (orientation:landscape) and (max-height:560px) and (min-width:600px){ .stage .turnbar .saycol{flex:1; min-height:0; overflow-y:auto; width:100%} .choices button{font-size:.8rem; padding:.35em .6em} .rollcol{width:100%} }
 /* nudge + leaderboard */
@@ -349,7 +359,7 @@ body.people-only .namerow .pp,body.people-only #dlgSeg button[data-n="vs"],body.
       <radialGradient id="o3" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0f5"/><stop offset=".3" stop-color="#f27aa0"/><stop offset="1" stop-color="#8a2148"/></radialGradient>
       <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".45"/></filter>
     </defs>
-    <image href="/board.jpg?v=72" x="0" y="0" width="1254" height="1264"/>
+    <image href="/board.jpg?v=73" x="0" y="0" width="1254" height="1264"/>
     <g id="stairs" pointer-events="none"></g>
     <g id="nums"></g>
     <g id="marks"></g>
@@ -439,12 +449,12 @@ body.people-only .namerow .pp,body.people-only #dlgSeg button[data-n="vs"],body.
   </form>
 </dialog>
 
-<script src="/engine.js?v=10"></script>
+<script src="/engine.js?v=11"></script>
 <script>
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
-const BUILD="16";   // must match the server; a page from an older build reloads itself
+const BUILD="17";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -466,10 +476,12 @@ const TAILS=[
   {from:74, to:53, head:[872, 394], tip:[876, 617],
    path:[[872,394],[885,408],[891,428],[884,446],[864,459],[828,469],[785,477],[749,490],[732,508],[735,526],[754,538],[792,544],[828,549],[848,559],[853,574],[855,592],[860,610],[870,622],[876,617]]},
   {from:31, to:6,  head:[1032,858], tip:[662,1054],
-   path:[[1050,850],[1010,845],[970,860],[950,890],[940,930],[930,965],[900,995],[850,1010],[790,1022],[730,1015],[680,1010],[655,1025],[650,1050],[665,1060]]}
+   path:[[1050,850],[1010,845],[970,860],[950,890],[940,930],[930,965],[900,995],[850,1010],[790,1022],[730,1015],[680,1010],[655,1025],[650,1050],[665,1060]]},
+  {from:95, to:75, head:[666,208], tip:[680,385],
+   path:[[666,208],[657,211],[645,219],[632,232],[619,250],[610,273],[608,298],[613,320],[624,338],[641,351],[662,358],[682,362],[698,372],[704,388],[697,403],[682,409],[668,403],[663,390],[670,379],[684,378],[692,388],[687,398],[677,397],[674,389],[680,385]]}
 ];
 const ICONS={};
-[[[100],[122,131,96,96]],[[99],[226,131,88,95]],[[98],[336,150,74,78]],[[96],[536,158,84,60]],[[94],[746,154,66,62]],
+[[[100],[122,131,96,96]],[[99],[226,131,88,95]],[[98],[336,150,74,78]],[[96],[536,158,84,60]],[[94],[746,154,66,62]],[[95],[645,134,80,92]],
  [[92],[932,144,100,86]],[[90],[1050,254,66,62]],[[84],[426,248,98,82]],[[86],[632,252,96,78]],[[87,74],[728,238,170,185]],
  [[81,82],[124,250,162,110]],[[78],[338,342,76,84]],[[77],[426,356,76,64]],[[63,64,57,58],[344,416,206,220]],
  [[69,52],[930,404,128,236]],[[54],[736,550,82,84]],[[43,38],[330,656,96,134]],
@@ -480,13 +492,13 @@ const ICONS={};
 ].forEach(([sqs,b])=>sqs.forEach(n=>ICONS[n]=b));
 const JUMP={}, ROUTE={};
 /* ---------- the castle's enchanted staircases: each ladder and tail is its own picture that can swing ---------- */
-const PIECES={"l3": [354, 866, 136, 285], "l40": [154, 545, 143, 274], "l46": [531, 399, 160, 277], "l68": [870, 265, 155, 238], "t99": [280, 204, 157, 816], "t31": [633, 827, 430, 239], "t81": [246, 361, 69, 174], "t74": [722, 390, 181, 245]};   // where each picture sits on the board: x, y, width, height
-const PIECE_OF={l3:LADDERS[0],l40:LADDERS[1],l46:LADDERS[2],l68:LADDERS[3],t81:TAILS[0],t99:TAILS[1],t74:TAILS[2],t31:TAILS[3]};
+const PIECES={"l3": [354, 866, 136, 285], "l40": [154, 545, 143, 274], "l46": [531, 399, 160, 277], "l68": [870, 265, 155, 238], "t99": [280, 204, 157, 816], "t31": [633, 827, 430, 239], "t81": [246, 361, 69, 174], "t74": [722, 390, 181, 245], "t95": [599, 199, 117, 222]};   // where each picture sits on the board: x, y, width, height
+const PIECE_OF={l3:LADDERS[0],l40:LADDERS[1],l46:LADDERS[2],l68:LADDERS[3],t81:TAILS[0],t99:TAILS[1],t74:TAILS[2],t31:TAILS[3],t95:TAILS[4]};
 // layouts 1..3: each picture turns (deg) and stretches (s) around a pivot (pv); layout 0 is the board as painted
-const LAYOUT_GEO=[null,...[{"l3": {"pv": [405.4, 1138.0], "deg": -21, "s": 1.0, "frm": 3, "to": 23}, "l40": {"pv": [187.1, 806.0], "deg": -21, "s": 0.9, "frm": 40, "to": 60}, "l46": {"pv": [647.4, 663.0], "deg": 27, "s": 0.9, "frm": 46, "to": 66}, "l68": {"pv": [907.2, 490.0], "deg": -18, "s": 1.0, "frm": 68, "to": 88}, "t99": {"pv": [290, 214], "deg": 10, "s": 1.0, "frm": 99, "to": 20}, "t31": {"pv": [1046, 842], "deg": 10, "s": 0.85, "frm": 31, "to": 15}, "t81": {"pv": [261, 360], "deg": 28, "s": 1.0, "frm": 81, "to": 61}, "t74": {"pv": [876, 395], "deg": 34, "s": 0.85, "frm": 74, "to": 54}}, {"l3": {"pv": [444.4, 874.0], "deg": -15, "s": 1.0, "frm": 4, "to": 24}, "l40": {"pv": [237.0, 554.0], "deg": -21, "s": 0.9, "frm": 39, "to": 59}, "l46": {"pv": [584.4, 410.0], "deg": 24, "s": 1.0, "frm": 45, "to": 65}, "l68": {"pv": [960.8, 274.0], "deg": -3, "s": 1.0, "frm": 68, "to": 89}, "t99": {"pv": [290, 214], "deg": 14, "s": 0.85, "frm": 99, "to": 21}, "t31": {"pv": [1046, 842], "deg": 2, "s": 1.15, "frm": 31, "to": 5}, "t81": {"pv": [261, 360], "deg": -32, "s": 1.0, "frm": 81, "to": 63}, "t74": {"pv": [876, 395], "deg": -20, "s": 1.0, "frm": 74, "to": 52}}, {"l3": {"pv": [405.4, 1138.0], "deg": -3, "s": 1.3, "frm": 3, "to": 37}, "l40": {"pv": [187.1, 806.0], "deg": -21, "s": 0.9, "frm": 40, "to": 60}, "l46": {"pv": [584.4, 410.0], "deg": 24, "s": 1.0, "frm": 45, "to": 65}, "l68": {"pv": [907.2, 490.0], "deg": -18, "s": 1.0, "frm": 68, "to": 88}, "t99": {"pv": [290, 214], "deg": 10, "s": 1.0, "frm": 99, "to": 20}, "t31": {"pv": [1046, 842], "deg": 10, "s": 0.85, "frm": 31, "to": 15}, "t81": {"pv": [261, 360], "deg": 10, "s": 1.3, "frm": 81, "to": 59}, "t74": {"pv": [876, 395], "deg": 42, "s": 1.3, "frm": 74, "to": 55}}]];
-const ORDER=["t99","t31","l3","l40","l46","l68","t81","t74"];
+const LAYOUT_GEO=[null,...[{"l3": {"pv": [405.4, 1138.0], "deg": -21, "s": 1.0, "frm": 3, "to": 23}, "l40": {"pv": [187.1, 806.0], "deg": -21, "s": 0.9, "frm": 40, "to": 60}, "l46": {"pv": [647.4, 663.0], "deg": 27, "s": 0.9, "frm": 46, "to": 66}, "l68": {"pv": [907.2, 490.0], "deg": -18, "s": 1.0, "frm": 68, "to": 88}, "t99": {"pv": [290, 214], "deg": 10, "s": 1.0, "frm": 99, "to": 20}, "t31": {"pv": [1046, 842], "deg": 10, "s": 0.85, "frm": 31, "to": 15}, "t81": {"pv": [261, 360], "deg": 28, "s": 1.0, "frm": 81, "to": 61}, "t74": {"pv": [876, 395], "deg": 34, "s": 0.85, "frm": 74, "to": 54}, "t95": {"pv": [666, 208], "deg": 50, "s": 0.85, "frm": 95, "to": 85}}, {"l3": {"pv": [444.4, 874.0], "deg": -15, "s": 1.0, "frm": 4, "to": 24}, "l40": {"pv": [237.0, 554.0], "deg": -21, "s": 0.9, "frm": 39, "to": 59}, "l46": {"pv": [584.4, 410.0], "deg": 24, "s": 1.0, "frm": 45, "to": 65}, "l68": {"pv": [960.8, 274.0], "deg": -3, "s": 1.0, "frm": 68, "to": 89}, "t99": {"pv": [290, 214], "deg": 14, "s": 0.85, "frm": 99, "to": 21}, "t31": {"pv": [1046, 842], "deg": 2, "s": 1.15, "frm": 31, "to": 5}, "t81": {"pv": [261, 360], "deg": 14, "s": 0.85, "frm": 81, "to": 62}, "t74": {"pv": [876, 395], "deg": -20, "s": 1.0, "frm": 74, "to": 52}, "t95": {"pv": [666, 208], "deg": 36, "s": 1.0, "frm": 95, "to": 76}}, {"l3": {"pv": [405.4, 1138.0], "deg": -3, "s": 1.3, "frm": 3, "to": 37}, "l40": {"pv": [187.1, 806.0], "deg": -21, "s": 0.9, "frm": 40, "to": 60}, "l46": {"pv": [584.4, 410.0], "deg": 24, "s": 1.0, "frm": 45, "to": 65}, "l68": {"pv": [907.2, 490.0], "deg": -18, "s": 1.0, "frm": 68, "to": 88}, "t99": {"pv": [290, 214], "deg": 10, "s": 1.0, "frm": 99, "to": 20}, "t31": {"pv": [1046, 842], "deg": 10, "s": 0.85, "frm": 31, "to": 15}, "t81": {"pv": [261, 360], "deg": 10, "s": 1.3, "frm": 81, "to": 59}, "t74": {"pv": [876, 395], "deg": 42, "s": 1.3, "frm": 74, "to": 55}, "t95": {"pv": [666, 208], "deg": 50, "s": 0.85, "frm": 95, "to": 85}}]];
+const ORDER=["t99","t31","l3","l40","l46","l68","t81","t74","t95"];
 const stairsG=document.getElementById("stairs");
-ORDER.forEach(k=>{ const [x,y,w,h]=PIECES[k]; stairsG.insertAdjacentHTML("beforeend",`<g class="piece" data-k="${k}"><image href="/stairs/${k}.png?v=1" x="${x}" y="${y}" width="${w}" height="${h}"/></g>`); });
+ORDER.forEach(k=>{ const [x,y,w,h]=PIECES[k]; stairsG.insertAdjacentHTML("beforeend",`<g class="piece" data-k="${k}"><image href="/stairs/${k}.png?v=2" x="${x}" y="${y}" width="${w}" height="${h}"/></g>`); });
 let layout=0;
 function geoOf(li,k,pvHint){ const g=li?LAYOUT_GEO[li][k]:null; return g ? {pv:g.pv,deg:g.deg,s:g.s} : {pv:pvHint||[0,0],deg:0,s:1}; }
 function mat(g){ const t=g.deg*Math.PI/180, a=g.s*Math.cos(t), b=g.s*Math.sin(t);   // x' = a x - b y + e ; y' = b x + a y + f
@@ -725,6 +737,27 @@ function drawPlums(){ const g=el("g",{"class":"plums","pointer-events":"none"});
   g.innerHTML=E.PLUMS.map(n=>{ const [x,y]=center(n); const w=C*.5, h=w*.5;
     return `<image href="/plum.png?v=1" x="${(x-C*.47).toFixed(1)}" y="${(y-C*.46).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}"/>`; }).join("");
   document.getElementById("poster").insertBefore(g,tokensG); }
+/* ornaments shaken from the tree: little baubles sitting on squares until someone lands there */
+const ornG=el("g",{"class":"orns","pointer-events":"none"}); document.getElementById("poster").insertBefore(ornG,document.getElementById("tokens"));
+let ornList=[];
+function ornSvg(n,x,y,cls=""){ const k=n%4;
+  return `<g class="orn ${cls}" data-n="${n}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g transform="scale(1.4)"><rect x="-4" y="-16" width="8" height="6" rx="1.5" fill="#e0b54a" stroke="#8a6416" stroke-width="1"/><circle r="11.5" fill="url(#o${k})" stroke="rgba(60,10,10,.45)" stroke-width="1.2"/><ellipse cx="-4" cy="-4.5" rx="3.6" ry="2.4" fill="#fff" opacity=".75"/></g></g>`; }
+function ornPos(n){ const [x,y]=center(n); return [x+C*.27, y+C*.24]; }
+function drawOrns(list){ ornList=(list||[]).slice(); ornG.innerHTML=ornList.map(n=>{ const [x,y]=ornPos(n); return ornSvg(n,x,y); }).join(""); }
+async function shakeTreeFx(drops){
+  Snd.rustle(); setTimeout(()=>Snd.rustle(),300);
+  if(!reduce) fxShow(fxBg("tree")+`<g class="fx-tree" style="transform-origin:450px 643px">${fxImg("tree")}</g>`,1500);
+  await sleep(500);
+  // the baubles drop from the branches onto their squares
+  const fall=el("g",{"pointer-events":"none"}); ornG.appendChild(fall);
+  await Promise.all(drops.map((n,i)=>new Promise(res=>{
+    const sx=400+Math.random()*100, sy=470+Math.random()*120, [tx,ty]=ornPos(n);
+    fall.insertAdjacentHTML("beforeend",ornSvg(n,sx,sy,"falling")); const g=fall.lastElementChild;
+    setTimeout(()=>{ Snd.sparkle(); anim(reduce?1:750,k=>{ const e=k*k*(3-2*k); const x=sx+(tx-sx)*e, y=sy+(ty-sy)*e-Math.sin(Math.PI*k)*90;
+      g.setAttribute("transform",`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${(k*360).toFixed(0)})`); }).then(res); }, i*180);
+  })));
+  fall.remove();
+}
 function setItem(p){ p.el.querySelectorAll(".item").forEach(g=>g.setAttribute("visibility",p.item?"inherit":"hidden")); }
 
 (function(){ const d=document.querySelector("#poster defs");
@@ -829,6 +862,11 @@ const LINES={
   stay:["{n} decides to stay put."],
   swing:["🏰 {n} steps into the enchanted castle… the staircases begin to move!","🏰 {n} knocks on the castle door. Creak… the ladders and tails are on the move!"],
   swung:["Everything has swung to new squares. Mind your step!","The board has rearranged itself. Look closely!"],
+  shakeTree:["🎄 {n} gives the tree a good shake… {k} ornaments tumble down! Land on one for a sugarplum.","🎄 Rustle rustle! {n} shakes the branches and {k} ornaments fall. Each one is worth a sugarplum."],
+  shakeBare:["🎄 {n} shakes the tree, but the branches are already bare."],
+  gotorn:["🎄 {n} finds an ornament and swaps it for a sugarplum ({c} of 3).","🎄 An ornament! {n} trades it for a sugarplum ({c} of 3)."],
+  treePick:["🎄 {n} chooses a present from under the tree…","🎄 {n} reaches under the tree for a present…"],
+  treeReveal:["The other two boxes held {a} and {b}."],
   freeze:["❄️ Snow day! {n} buries {c} in a snowdrift. {c} misses a turn.","❄️ {n} whistles up a blizzard and {c} is snowed in for a turn."],
   skipSnow:["❄️ {n} is snowed in and misses this turn.","❄️ Brrr! {n} is stuck in the snow. Turn skipped."],
   skipCocoa:["☕ {n} is still sipping cocoa and sits this turn out.","☕ {n} finishes the last of the cocoa. Turn skipped."],
@@ -922,6 +960,7 @@ function loadLocal(){
 // draw everything from a state: positions, items, sugarplums, slippers, riders
 function drawState(st){
   if((st.layout|0)!==layout) applyLayout(st.layout|0);
+  drawOrns(st.orn||[]);
   build(st.n,st.pos,st.turn,st.over,st.items,st.chars);
   players.forEach((p,i)=>{ p.plums=st.plums?st.plums[i]|0:0; p.slipper=!!(st.slipper&&st.slipper[i]); p.ride=st.ride?st.ride[i]:-1; p.frozen=st.frozen?st.frozen[i]||"":""; if(p.ride>=0 && p.pos){ setPos(p,p.x,p.y); } });
   asking= st.ask ? {e:"ask",slot:st.ask.slot,q:st.ask.q,opts:st.ask.opts} : null;
@@ -992,8 +1031,8 @@ requestAnimationFrame(updateZoomAvail);
 let popId=0;
 const STAR="M0,-10 L2.4,-2.4 L10,0 L2.4,2.4 L0,10 L-2.4,2.4 L-10,0 L-2.4,-2.4Z";
 /* ---------- little animations when someone lands on a picture: only the picture moves, the board stays put ---------- */
-const FXA={"leaves": {"x": 216, "y": 984, "w": 75, "h": 158, "bg": [215, 983, 77, 160]}, "slipper": {"x": 940, "y": 973, "w": 83, "h": 55, "bg": [937, 971, 89, 59]}, "clockface": {"x": 260, "y": 867, "w": 24, "h": 25}, "hand_h": {"x": 268, "y": 871, "w": 8, "h": 13}, "hand_m": {"x": 268, "y": 868, "w": 8, "h": 16}, "clockpivot": [272.0, 879.4], "clock": {"x": 251, "y": 847, "w": 42, "h": 96}, "star": {"x": 953, "y": 1067, "w": 65, "h": 74}, "gift_green": {"x": 726, "y": 1049, "w": 79, "h": 98}, "gift_pink": {"x": 786, "y": 1081, "w": 78, "h": 66}, "ballerina": {"x": 386, "y": 1057, "w": 453, "h": 190, "bg": [385, 1056, 455, 192]}, "swan": {"x": 737, "y": 895, "w": 118, "h": 132}, "gifts": {"bg": [725, 1048, 140, 100]}, "globe": {"x": 328, "y": 658, "w": 96, "h": 136, "bg": [324, 654, 104, 144]}}, FXV="?v=9";
-const NO_FX=new Set([1,2,4,6,8,13,18,19,20,21,23,27,38,39,40,43]);   // 38/43: the snow globe shakes in its own event
+const FXA={"leaves": {"x": 216, "y": 984, "w": 75, "h": 158, "bg": [215, 983, 77, 160]}, "slipper": {"x": 940, "y": 973, "w": 83, "h": 55, "bg": [937, 971, 89, 59]}, "clockface": {"x": 260, "y": 867, "w": 24, "h": 25}, "hand_h": {"x": 268, "y": 871, "w": 8, "h": 13}, "hand_m": {"x": 268, "y": 868, "w": 8, "h": 16}, "clockpivot": [272.0, 879.4], "clock": {"x": 251, "y": 847, "w": 42, "h": 96}, "star": {"x": 953, "y": 1067, "w": 65, "h": 74}, "gift_green": {"x": 726, "y": 1049, "w": 79, "h": 98}, "gift_pink": {"x": 786, "y": 1081, "w": 78, "h": 66}, "ballerina": {"x": 386, "y": 1057, "w": 453, "h": 190, "bg": [385, 1056, 455, 192]}, "swan": {"x": 737, "y": 895, "w": 118, "h": 132}, "gifts": {"bg": [725, 1048, 140, 100]}, "globe": {"x": 328, "y": 658, "w": 96, "h": 136, "bg": [324, 654, 104, 144]}, "tree": {"x": 338, "y": 408, "w": 218, "h": 236, "bg": [334, 404, 226, 244]}}, FXV="?v=9";
+const NO_FX=new Set([1,2,4,6,8,13,18,19,20,21,23,27,38,39,40,43,57,58]);   // 57/58: the tree shakes in its own event   // 38/43: the snow globe shakes in its own event
 function fxImg(name){ const a=FXA[name]; return `<image href="/fx/${name}.png${FXV}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}"/>`; }
 function fxBg(name){ const b=FXA[name].bg; return `<image href="/fx/${name}_bg.png${FXV}" x="${b[0]}" y="${b[1]}" width="${b[2]}" height="${b[3]}"/>`; }
 function fxMid(name){ const a=FXA[name]; return [a.x+a.w/2, a.y+a.h/2]; }
@@ -1191,6 +1230,7 @@ async function playOne(ev){
     case "gain":
       if(ev.what==="item"){ p.item=true; setItem(p); itemGained(p); add(GAINLINE[p.ch].replace("{n}",nm(p))); }
       else if(ev.what==="slipper"){ p.slipper=true; Snd.sparkle(); add(quip("slipper",{n:nm(p)})); }
+      else if(ev.what==="ornament"){ p.plums=ev.count; drawOrns(ornList.filter(n=>n!==ev.at)); Snd.sparkle(); fxShow(sparkHtml(p.x,p.y-30,70,70,8,0),1200); add(quip("gotorn",{n:nm(p),c:ev.count})); }
       else if(ev.what==="plum"){ p.plums=ev.count; Snd.sparkle(); fxShow(sparkHtml(p.x,p.y-30,60,60,6,0),1200); add(quip("gotplum",{n:nm(p),c:ev.count})); }
       renderPlayers(); break;
     case "magic": say(lineBuf); await sleep(reduce?50:1600); await doMagic(ev); lineBuf=magicText(ev); say(lineBuf); break;
@@ -1198,6 +1238,7 @@ async function playOne(ev){
     case "stay": add(quip("stay",{n:nm(p)})); break;
     case "present": await presentEvent(ev); break;
     case "swing": { add(quip("swing",{n:nm(p)})); say(lineBuf); await sleep(500); await swingTo(ev.layout); add(quip("swung",{})); break; }
+    case "shake": { add(quip(ev.drops.length?"shakeTree":"shakeBare",{n:nm(p),k:ev.drops.length})); say(lineBuf); await shakeTreeFx(ev.drops); drawOrns(ornList.concat(ev.drops)); await sleep(200); break; }
     case "freeze": { const q=players[ev.who]; if(!q) break; Snd.magic(); q.frozen="snow"; snowOn(q.x,q.y-q.h*.5,q.h*q.ar+60,q.h+40,22); renderPlayers();
       add(quip("freeze",{n:nm(p),c:nm(q)})); await sleep(900); break; }
     case "skip": { if(!p) break; p.frozen=""; Snd.bump(); await shiver(p); renderPlayers(); add(quip(ev.why==="cocoa"?"skipCocoa":"skipSnow",{n:nm(p)})); await sleep(400); break; }
@@ -1290,20 +1331,22 @@ function snowOn(cx,cy,w,h,n){ if(reduce) return; let html="";
     html+=`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><g class="flake" style="animation-delay:${(i*45)%900}ms"><path d="${FLAKE}" transform="scale(${k.toFixed(2)})" stroke="#5e9fd0" stroke-width="2.6" stroke-linecap="round"/><path d="${FLAKE}" transform="scale(${k.toFixed(2)})" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g></g>`; }
   fxShow(html,2400); }
 async function shiver(q){ if(!q||!q.pos) return; const x=q.x, y=q.y; for(let k=0;k<4;k++){ setPos(q,x+(k%2?-5:5),y); await sleep(60); } setPos(q,x,y); }
+const GIFTNAME={plum:"a sugarplum",hop:"a spring",coal:"coal"};
+function treeReveal(ev){ if(!ev.tree || !ev.boxes) return; const rest=ev.boxes.filter((b,i)=>i!==ev.box); add(quip("treeReveal",{a:GIFTNAME[rest[0]],b:GIFTNAME[rest[1]]})); }
 async function presentEvent(ev){
   const giver=players[ev.slot], r=players[ev.to]; if(!giver||!r) return;
-  add(ev.to===ev.slot ? quip("presentOpen",{n:nm(r)}) : quip("presentGive",{n:nm(giver),c:nm(r)}));
+  add(ev.tree ? quip("treePick",{n:nm(r)}) : ev.to===ev.slot ? quip("presentOpen",{n:nm(r)}) : quip("presentGive",{n:nm(giver),c:nm(r)}));
   await giftAnim(ev.at,r,ev);
-  if(ev.what==="plum"){ r.plums=ev.count; Snd.sparkle(); renderPlayers(); add(quip("pPlum",{n:nm(r),c:ev.count})); return; }
-  if(ev.kind==="fizz"){ add(quip("pFizz",{n:nm(r)})); return; }
+  if(ev.what==="plum"){ r.plums=ev.count; Snd.sparkle(); renderPlayers(); add(quip("pPlum",{n:nm(r),c:ev.count})); treeReveal(ev); return; }
+  if(ev.kind==="fizz"){ add(quip("pFizz",{n:nm(r)})); treeReveal(ev); return; }
   if(ev.what==="hop") add(quip("pHop",{n:nm(r),h:ev.h,to:ev.mid}));
   else add(quip(ev.mid===0?"pCoal0":"pCoal",{n:nm(r),to:ev.mid}));
   if(ev.what==="hop" && ev.from>0) await walk(r,ev.from,ev.mid,[]); else { Snd.tail(); await moveOther(r,{...ev,kind:"go",dest:ev.mid},650); }
-  if(ev.mid===0){ renderPlayers(); return; }
+  if(ev.mid===0){ renderPlayers(); treeReveal(ev); return; }
   if(ev.kind==="ladder"||ev.kind==="tail") await slideAlong(r,ev.mid,ev.kind,[]);
   if(ev.kind==="saved"){ Snd.sparkle(); itemGained(r); r.slipper=false; }
   afterMove(ev);
-  r.pos=ev.dest; const [cx,cy]=center(ev.dest); setPos(r,cx,cy); renderPlayers();
+  r.pos=ev.dest; const [cx,cy]=center(ev.dest); setPos(r,cx,cy); renderPlayers(); treeReveal(ev);
 }
 // whose decisions can be made on this device
 const mine=slot=>mode==="local" ? !(players[slot]&&players[slot].cpu) : slot===mySlot;
@@ -1329,11 +1372,12 @@ function showChoices(){
     return `<div class="rockrow"><span class="rname"><img src="${q.src}" alt="">${esc(label(q))}<small>${q.pos||"start"}</small></span>`+
       (q.pos>0?B("b"+i,`◀ ${b?tag(b):"start"}`,"mini"):`<span></span>`)+(f<=100?B("f"+i,`▶ ${tag(f)}`,"mini"):`<span></span>`)+`</div>`; }).join("")+`</div>`;
   if(a.q==="fanfare") h=group("",o.others.map(i=>chip(i,i)).join("")+B("none","No one","chip"));
+  if(a.q==="tree") h=`<div class="treeboxes">`+[0,1,2].map(i=>B(i,`<span class="bow"></span><span class="lid"></span><span class="box"></span>`,`giftbox g${i}`)).join("")+`</div>`;
   if(a.q==="cocoa") h=B("sip","☕ Sip: get 2 sugarplums, miss your next turn","big")+B("go","Keep going");
   if(a.q==="present") h=B("open","🎁 Open it myself","big")+group("or give it to:",o.others.map(i=>chip(i,i)).join(""));
   const title={pick:"Pick a die",shield:"A mouse tail! Throw Clara’s slipper?",midnight:"🕰 Midnight! Your choice:",piggy:"Piggyback?",present:"🎁 A present! A sugarplum, a spring or coal?",
     freeze:"❄️ Snow day! Who gets snowed in?",rock:"🐴 Rocking horse! Rock someone back ◀ or forward ▶",
-    fanfare:"🎺 Fanfare! Who comes to your square?",cocoa:"☕ Hot cocoa! Sit and sip?"}[a.q];
+    fanfare:"🎺 Fanfare! Who comes to your square?",cocoa:"☕ Hot cocoa! Sit and sip?",tree:"🎄 Presents under the tree! Pick one: a sugarplum, a spring or coal"}[a.q];
   const head=watching ? `${esc(label(me))} is choosing: ${title}` : title;
   choicesEl.classList.toggle("watch",watching);
   choicesEl.innerHTML=`<span class="q">${head}</span>`+h; choicesEl.hidden=false; turnbarEl.classList.add("asking");
@@ -1397,7 +1441,7 @@ function handle(m){
       vacant=m.vacant||[]; isPublic=!!m.public; onlineNames=Array.isArray(m.names)?m.names:[];
       onlineChars=Array.isArray(m.chars)?m.chars:[];
       if(firstSync || m.n!==players.length || players.some((p,i)=>p.pos!==m.pos[i] || (onlineChars[i]!=null && p.ch!==onlineChars[i]))) drawState({n:m.n,pos:m.pos,turn:m.turn,over:m.over,items:m.items||[],chars:onlineChars,plums:m.plums,slipper:m.slipper,ride:m.ride,ask:m.ask});
-      else { turn=m.turn; over=m.over; players.forEach((p,i)=>{ p.item=!!(m.items&&m.items[i]); setItem(p); p.plums=m.plums?m.plums[i]:0; p.slipper=!!(m.slipper&&m.slipper[i]); p.ride=m.ride?m.ride[i]:-1; setPos(p,p.x,p.y); });
+      else { turn=m.turn; over=m.over; drawOrns(m.orn||[]); players.forEach((p,i)=>{ p.item=!!(m.items&&m.items[i]); setItem(p); p.plums=m.plums?m.plums[i]:0; p.slipper=!!(m.slipper&&m.slipper[i]); p.ride=m.ride?m.ride[i]:-1; setPos(p,p.x,p.y); });
         asking=m.ask?{e:"ask",slot:m.ask.slot,q:m.ask.q,opts:m.ask.opts}:null; renderPlayers(); refresh(); showChoices(); }
       firstSync=false; pendingRoll=false; refresh();
       setNet(`You’re ${who(players[mySlot])} in game <strong>${code}</strong>.`);
