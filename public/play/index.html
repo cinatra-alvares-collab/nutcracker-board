@@ -264,6 +264,18 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
 .choices button.big{background:var(--crimson); color:#fff; border-color:#8e1424}
 .choices .dd{display:inline-grid; place-items:center; width:1.5em; height:1.5em; border-radius:6px; background:#fff; color:var(--crimson); margin-right:2px}
 @media (orientation:landscape) and (max-height:560px) and (min-width:600px){ .stage .turnbar .saycol{flex:1; min-height:0; overflow-y:auto; width:100%} .choices button{font-size:.8rem; padding:.35em .6em} .rollcol{width:100%} }
+/* nudge + leaderboard */
+#nudgeBtn{font:700 .82rem var(--serif); padding:.38em .8em; border-radius:999px; border:2px solid #d4a017; background:#fff6d6; color:#7a4a10; cursor:pointer; box-shadow:0 2px 0 #e8cf88; animation:nudgeIn .4s}
+@keyframes nudgeIn{from{transform:scale(.8); opacity:0}}
+.lbBtn{width:100%; margin-top:2px}
+#lbDlg .lbnote{margin:.6em 0 .4em; font-size:.85rem; opacity:.8}
+.lbtabs{margin:.2em 0 .7em}
+.lbtabs button[aria-pressed="true"]{background:#2f7d3f; border-color:#1d5228; color:#fff}
+.lbt{width:100%; border-collapse:collapse; font-size:.95rem; background:#fff; border-radius:14px; overflow:hidden}
+.lbt th{font:700 .8rem var(--serif); color:var(--crimson); text-align:left; padding:.5em .55em; background:#fff0f3}
+.lbt td{padding:.45em .55em; border-top:1px solid #f6dbe1}
+.lbt td:nth-child(n+3), .lbt th:nth-child(n+3){text-align:center}
+.lbempty{background:#fff; border-radius:14px; padding:1em; text-align:center}
 /* compact "Play online" box */
 .online{gap:8px; padding:10px 12px}
 .online #lobby{display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:6px; align-items:stretch}
@@ -299,7 +311,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
     <div class="turnbar" id="turnbar">
       <div class="die" id="die" aria-label="Die showing 1" role="img"></div>
       <div class="turn-side">
-        <div class="rollcol"><button id="rollBtn">Roll the die</button><button id="plumBtn" class="plum" type="button" aria-pressed="false" hidden>🍬 Use a sugarplum</button></div>
+        <div class="rollcol"><button id="rollBtn">Roll the die</button><button id="plumBtn" class="plum" type="button" aria-pressed="false" hidden>🍬 Use a sugarplum</button><button id="nudgeBtn" type="button" hidden>🔔 Nudge</button></div>
         <div class="saycol"><p class="status" id="status" aria-live="polite"></p><div class="choices" id="choices" hidden></div></div>
       </div>
     </div>
@@ -331,9 +343,12 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
           <button data-n="2" aria-pressed="true">2</button>
           <button data-n="3" aria-pressed="false">3</button>
           <button data-n="4" aria-pressed="false">4</button>
+          <button data-n="5" aria-pressed="false">5</button>
+          <button data-n="6" aria-pressed="false">6</button>
         </div>
         <button class="ghost" id="newBtn">New game</button>
       </div>
+      <button class="ghost lbBtn" id="lbBtn" type="button">🏆 Leaderboard</button>
       <div class="sound">
         <span class="label">Sound</span>
         <div class="seg sound-seg">
@@ -355,12 +370,21 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
     <div class="row"><button id="againBtn">Play again</button><button class="ghost" id="winClose">See the board</button></div>
   </div>
 </div>
+<dialog class="names lb" id="lbDlg" aria-labelledby="lbTitle">
+  <form method="dialog">
+    <h2 id="lbTitle">🏆 Leaderboard</h2>
+    <div class="seg lbtabs" id="lbTabs"><button type="button" data-p="today" aria-pressed="true">Today</button><button type="button" data-p="3days" aria-pressed="false">Last 3 days</button></div>
+    <div id="lbBody">Loading…</div>
+    <p class="lbnote">Every finished game counts: online, on one device, or against the computer. Players need a name to appear.</p>
+    <button class="go" value="close">Close</button>
+  </form>
+</dialog>
 <dialog class="names" id="namesDlg" aria-labelledby="namesTitle">
   <form method="dialog" id="namesForm">
     <h2 id="namesTitle">Who’s playing?</h2>
     <p id="namesHint">Type a name for each character.</p>
     <div class="row" id="dlgCount"><span class="label">How many players?</span>
-      <div class="seg" id="dlgSeg"><button type="button" data-n="vs">Me vs 🤖</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button></div>
+      <div class="seg" id="dlgSeg"><button type="button" data-n="vs">Me vs 🤖</button><button type="button" data-n="2">2</button><button type="button" data-n="3">3</button><button type="button" data-n="4">4</button><button type="button" data-n="5">5</button><button type="button" data-n="6">6</button></div>
     </div>
     <div id="nameRows" style="display:grid; gap:10px"></div>
     <button class="go" id="namesGo" type="submit" value="ok">Let’s play</button>
@@ -571,7 +595,7 @@ const COLORS=[
   {name:"Clara", c:"#c2417a", src:"/chars/clara.png", h:118, ar:0.4955, face:1, pw:109, ph:220},
   {name:"Franz", c:"#2f4f9e", src:"/chars/franz.png", h:120, ar:0.5682, face:1, pw:125, ph:220}
 ];
-const OFF=[[-24,0],[24,0],[-8,12],[8,12]];
+const OFF=[[-24,0],[24,0],[-8,12],[8,12],[-38,14],[38,14]];
 const the=c=>/^(Clara|Franz)$/.test(c.name)?c.name:"the "+c.name;   // "the Nutcracker", but just "Clara"
 const The=c=>{ const t=the(c); return t[0].toUpperCase()+t.slice(1); };
 /* special items: each character wins one by landing on their own picture, and loses it down a mouse tail */
@@ -711,13 +735,14 @@ function quip(kind,vars){ const a=LINES[kind]; let i=Math.floor(Math.random()*a.
 const steady=(kind,vars,seed)=>{ const a=LINES[kind]; return a[Math.abs(seed)%a.length].replace(/\{(\w+)\}/g,(_,k)=>vars[k]!==undefined?vars[k]:""); };
 const store={get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
 let localNames=store.get("lmt-local-names",[]), onlineNames=[], onlineChars=[];
-let localChars=store.get("lmt-local-chars",[0,1,2,3,4,5]), localCpu=store.get("lmt-local-cpu",[false,false,false,false]);
+let localChars=store.get("lmt-local-chars",[0,1,2,3,4,5]), localCpu=store.get("lmt-local-cpu",[false,false,false,false,false,false]);
 function fixChars(a,n){ const out=[], used=new Set();
   for(let i=0;i<n;i++){ let c=Array.isArray(a)?a[i]:undefined; if(!(Number.isInteger(c)&&c>=0&&c<COLORS.length)||used.has(c)) c=[...COLORS.keys()].find(k=>!used.has(k)); out.push(c); used.add(c); }
   return out; }
-if(!Array.isArray(localCpu)) localCpu=[false,false,false,false];
+if(!Array.isArray(localCpu)) localCpu=[false,false,false,false,false,false];
+while(localCpu.length<6) localCpu.push(false);
 localChars=fixChars(localChars,6);
-{ const n=+store.get("lmt-count",2); if(n>=1&&n<=4) count=n; }
+{ const n=+store.get("lmt-count",2); if(n>=1&&n<=6) count=n; }
 if(!Array.isArray(localNames)) localNames=[];
 function namesFor(i){
   if(mode==="online") return cleanName(onlineNames[i]||"");
@@ -755,8 +780,8 @@ function saveLocal(){
 }
 function loadLocal(){
   try{ const g=JSON.parse(savedLocalRaw||"null"); if(!g) return null;
-       if(g.v===2 && g.S && g.S.n>=1 && g.S.n<=4) return E.fix(g.S);
-       if(g.n>=1 && g.n<=4 && Array.isArray(g.pos)){ const st=E.blank(g.n,fixChars(g.chars,g.n)); st.pos=g.pos.slice(0,g.n); st.items=(g.items||[]).slice(0,g.n).concat(Array(g.n).fill(false)).slice(0,g.n); st.turn=Math.min(g.turn|0,g.n-1); st.over=!!g.over; return st; }
+       if(g.v===2 && g.S && g.S.n>=1 && g.S.n<=6) return E.fix(g.S);
+       if(g.n>=1 && g.n<=6 && Array.isArray(g.pos)){ const st=E.blank(g.n,fixChars(g.chars,g.n)); st.pos=g.pos.slice(0,g.n); st.items=(g.items||[]).slice(0,g.n).concat(Array(g.n).fill(false)).slice(0,g.n); st.turn=Math.min(g.turn|0,g.n-1); st.over=!!g.over; return st; }
   }catch(e){}
   return null;
 }
@@ -787,14 +812,14 @@ function refresh(){
 function prompt0(){
   if(over || !players[turn]) return;
   if(waitingForOpponent()){ say(`Looking for an opponent… This usually takes a moment if someone else is looking too. You can also send a friend the code <strong>${code}</strong>.`); return; }
-  if(mode==="online" && !isPublic && liveCount()<2 && players.every(p=>p.pos===0)){ say(`Share the code <strong>${code}</strong> so up to 3 friends can join, or roll to start on your own.`); return; }
+  if(mode==="online" && !isPublic && liveCount()<2 && players.every(p=>p.pos===0)){ say(`Share the code <strong>${code}</strong> so up to 5 friends can join, or roll to start on your own.`); return; }
   const p=players[turn];
   if(mode==="online" && turn===mySlot) say(`Your turn, ${nm(p)}! Give that die a festive shake.`);
   else if(p.pos===0) say(`${who(p)}, roll to tiptoe onto the board.`);
   else say(steady("next",{n:nm(p)},turn+p.pos));
 }
 function newGame(){ if(mode==="local") newLocalState(); build(mode==="local"?count:players.length); prompt0(); }
-function newLocalState(){ S=E.blank(count, fixChars(localChars,count)); }
+function newLocalState(){ S=E.blank(count, fixChars(localChars,count)); localTally={rolls:[],items:[]}; }
 
 /* ---------- zoom on small screens ---------- */
 const view=document.getElementById("boardview"), zoomBtn=document.getElementById("zoomBtn");
@@ -958,7 +983,19 @@ async function slideAlong(p,at,kind,riders){
   await sleep(220); kind==="ladder"?Snd.ladder():Snd.tail();
   await Promise.all([follow(p,ROUTE[at],kind==="ladder"?800:1300),...riders.map(r=>follow(r,ROUTE[at],kind==="ladder"?800:1300))]);
 }
+// tallies for a game on this device, sent to the leaderboard when someone wins
+let localTally={rolls:[],items:[]};
+function tallyLocal(evs){ if(mode!=="local") return; for(const e of evs){
+  if((e.e==="move"&&!e.plum)||e.e==="dice") localTally.rolls[e.slot]=(localTally.rolls[e.slot]||0)+1;
+  if(e.e==="gain"&&e.what==="item") localTally.items[e.slot]=(localTally.items[e.slot]||0)+1; } }
+function reportLocal(winner){
+  const list=players.map((p,i)=>({name:p.cpu?"":cleanName(localNames[i]||""),win:i===winner,items:localTally.items[i]||0,rolls:localTally.rolls[i]||0})).filter(r=>r.name);
+  localTally={rolls:[],items:[]};
+  if(!list.length) return;
+  try{ fetch("/api/result",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({players:list}),keepalive:true}); }catch(e){}
+}
 async function playEvents(evs){
+  tallyLocal(evs);
   if(!evs || !evs.length) return;
   autoZoom(); busy=true; asking=null; showChoices(); refresh();
   for(const ev of evs) await playOne(ev);
@@ -1001,6 +1038,7 @@ async function playOne(ev){
     case "stay": add(quip("stay",{n:nm(p)})); break;
     case "ask": asking=ev; if(players[ev.slot] && !mine(ev.slot)) add(quip("deciding",{n:nm(players[ev.slot])})); break;
     case "turn": {
+      if(ev.win && mode==="local") reportLocal(ev.slot);
       if(ev.win){ Snd.win(); over=true; busy=false; renderPlayers(); refresh(); celebrate(p);
         say(`${nm(p)} reaches the crown on 100 and rules the Land of Sweets! 👑 Press New game for another round.`); return; }
       await sleep(300); turn=ev.turn; renderPlayers();
@@ -1088,9 +1126,11 @@ function handle(m){
       prompt0();
     }); break;
     case "ev": enqueue(async()=>{ pendingRoll=false; await playEvents(m.events); refresh(); }); break;
+    case "nudge": gotNudged(m.from); break;
+    case "nudged": if(m.ok) setNet(`🔔 You nudged ${who(players[m.to])}.`); else setNet("You can nudge again in a few seconds."); break;
     case "note": enqueue(async()=>{
       const p=players[m.slot]; if(!p || m.slot===mySlot && m.text==="join") return;
-      if(m.text==="join"){ setNet(`${who(p)} joined. ${liveCount()} of ${isPublic?2:4} players here.`); announceJoin(p); }
+      if(m.text==="join"){ setNet(`${who(p)} joined. ${liveCount()} of ${isPublic?2:6} players here.`); announceJoin(p); }
       if(m.text==="left") setNet(`${who(p)} stepped away. They can rejoin with code <strong>${code}</strong>.`);
       if(m.text==="restart") setNet(`New game started.`);
     }); break;
@@ -1127,13 +1167,56 @@ document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState==="visible" && wantOnline && code && (!ws || ws.readyState>1)) connect(()=>wsSend({t:"join",code,token:getToken(code),name:myName()}));
 });
 
+
+/* ---------- nudging a slow player (online) ---------- */
+const nudgeBtn=document.getElementById("nudgeBtn");
+let waitTarget=-1, waitSince=0;
+function nudgeTarget(){ if(mode!=="online" || over || !players.length) return -1; const t=asking?asking.slot:turn; return (t===mySlot || isVacant(t)) ? -1 : t; }
+function updateNudge(){
+  const t=nudgeTarget();
+  if(t!==waitTarget){ waitTarget=t; waitSince=Date.now(); }
+  const show=t>=0 && Date.now()-waitSince>15000;
+  nudgeBtn.hidden=!show; if(show) nudgeBtn.textContent=`🔔 Nudge ${label(players[t])}`;
+}
+setInterval(updateNudge,2000);
+nudgeBtn.addEventListener("click",()=>{ wsSend({t:"nudge"}); nudgeBtn.hidden=true; waitSince=Date.now(); });
+function gotNudged(from){
+  const p=players[from]; if(!p) return;
+  Snd.resume(); Snd.ding(); try{ navigator.vibrate && navigator.vibrate([200,100,200,100,300]); }catch(e){}
+  const t=document.getElementById("toast");
+  t.innerHTML=`<img src="${p.src}" alt=""><span>🔔 <b>${esc(label(p))}</b> nudged you: ${asking&&asking.slot===mySlot?"make your choice!":"it’s your turn!"}</span>`;
+  t.hidden=false; t.style.animation="none"; void t.offsetWidth; t.style.animation="";
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,5000);
+  if(document.hidden){ clearInterval(titleTimer); let k=0; const msg=`🔔 Your turn!`;
+    titleTimer=setInterval(()=>{ document.title=(k++%2)?baseTitle:msg; },900);
+    const stop=()=>{ if(!document.hidden){ clearInterval(titleTimer); document.title=baseTitle; document.removeEventListener("visibilitychange",stop); } };
+    document.addEventListener("visibilitychange",stop); }
+}
+
+/* ---------- leaderboard ---------- */
+const lbDlg=document.getElementById("lbDlg");
+let lbPeriod="today";
+async function loadBoard(){
+  const body=document.getElementById("lbBody"); body.textContent="Loading…";
+  document.querySelectorAll("#lbTabs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.p===lbPeriod)));
+  try{
+    const d=await (await fetch(`/api/leaderboard?period=${lbPeriod}&tz=${new Date().getTimezoneOffset()}`,{cache:"no-store"})).json();
+    if(!d.players || !d.players.length){ body.innerHTML=`<p class="lbempty">${lbPeriod==="today"?"No winners yet today.":"No winners in the last 3 days."} Finish a game to get on the board!</p>`; return; }
+    body.innerHTML=`<table class="lbt"><thead><tr><th></th><th>Player</th><th>Wins</th><th>Games</th><th title="Special items won">✨</th><th title="Fewest rolls to win">Best</th></tr></thead><tbody>${
+      d.players.map((r,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${esc(r.name)}</td><td>${r.wins}</td><td>${r.games}</td><td>${r.items}</td><td>${r.best??"–"}</td></tr>`).join("")}</tbody></table>`;
+  }catch(e){ body.textContent="The leaderboard couldn’t load just now. Try again in a moment."; }
+}
+function showBoard(){ try{ lbDlg.showModal(); }catch(e){ lbDlg.setAttribute("open",""); } loadBoard(); }
+document.getElementById("lbTabs").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; lbPeriod=b.dataset.p; loadBoard(); });
+document.getElementById("lbBtn").addEventListener("click",showBoard);
+
 /* ---------- names card ---------- */
 const dlg=document.getElementById("namesDlg"), rowsEl=document.getElementById("nameRows"), hintEl=document.getElementById("namesHint"), goBtn=document.getElementById("namesGo");
 let afterNames=null;
 function row(c,i,val,lab){
   return `<div class="namerow"><img src="${c.src}" alt=""><label>${lab}<input data-i="${i}" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Name" value="${esc(val)}"></label></div>`;
 }
-let dlgChars=[0,1,2,3,4,5], dlgCpu=[false,false,false,false], myChar=Number(store.get("lmt-my-char",0))||0;
+let dlgChars=[0,1,2,3,4,5], dlgCpu=[false,false,false,false,false,false], myChar=Number(store.get("lmt-my-char",0))||0;
 function picker(sel,i){ return `<div class="pick" role="group" aria-label="Choose a character">${COLORS.map((c,k)=>`<button type="button" class="ch" data-row="${i}" data-ch="${k}" aria-pressed="${k===sel}" title="${c.name}"><img src="${c.src}" alt="${c.name}"></button>`).join("")}</div>`; }
 function localRow(i,val){
   const ch=dlgChars[i], c=COLORS[ch], cpu=!!dlgCpu[i];
@@ -1159,7 +1242,7 @@ function drawLocalRows(keepTyped){
 function askLocalNames(){
   if(mode!=="local") return askMyName("rename",null);
   afterNames="local"; document.getElementById("dlgCount").hidden=false; setCount(count);
-  if(!dlg.open){ dlgChars=fixChars(players.length?players.map(p=>p.ch).concat(localChars):localChars,6); dlgCpu=localCpu.slice(0,4); }
+  if(!dlg.open){ dlgChars=fixChars(players.length?players.map(p=>p.ch).concat(localChars):localChars,6); dlgCpu=localCpu.slice(0,6); }
   hintEl.textContent="Pick a character for each player, and whether a person or the computer plays it.";
   drawLocalRows(dlg.open);
   goBtn.textContent="Let’s play"; openDlg();
@@ -1187,8 +1270,8 @@ rowsEl.addEventListener("click",e=>{
 });
 document.getElementById("dlgSeg").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b||mode!=="local") return;
-  if(b.dataset.n==="vs"){ dlgCpu=[false,true,false,false]; setCount(2); }
-  else { dlgCpu=[false,false,false,false]; setCount(+b.dataset.n); }
+  if(b.dataset.n==="vs"){ dlgCpu=[false,true,false,false,false,false]; setCount(2); }
+  else { dlgCpu=[false,false,false,false,false,false]; setCount(+b.dataset.n); }
   drawLocalRows(true);
 });
 rowsEl.addEventListener("keydown",e=>{
@@ -1204,7 +1287,7 @@ dlg.addEventListener("close",()=>{
   if(job==="local"){
     vals.forEach((v,i)=>localNames[i]=v); store.set("lmt-local-names",localNames);
     const chs=fixChars(dlgChars,6), samePeople=players.length===count && players.every((p,i)=>p.ch===chs[i]);
-    localChars=chs; localCpu=dlgCpu.slice(0,4); store.set("lmt-local-chars",localChars); store.set("lmt-local-cpu",localCpu);
+    localChars=chs; localCpu=dlgCpu.slice(0,6); store.set("lmt-local-chars",localChars); store.set("lmt-local-cpu",localCpu);
     if(samePeople) players.forEach((p,i)=>p.cpu=!!localCpu[i]);
     else { if(S && S.n===count){ S.chars=localChars.slice(0,count); } else { newLocalState(); } drawState(S); }
     renderPlayers(); refresh(); prompt0(); return;
