@@ -7,8 +7,8 @@
   // where each character appears on the board: Nutcracker (his crown), Sugar Plum Fairy, Toy Drummer, Swan Princess, Clara (her slipper), Fritz (the toy drums)
   const HOME = [[54], [52, 69], [36, 45], [14], [12], [28, 98]];
   const CLOCK = 22, SLIPPER = 12;
-  const PLUMS = [16, 27, 44, 50, 71, 78, 93];
-  const MAXPLUMS = 3;
+  const PLUMS = [16, 44, 71, 93];
+  const MAXPLUMS = 3, PLUMCOST = 3;     // collect three sugarplums to roll two dice and pick one
 
   function blank(n, chars) {
     return { n, chars: chars.slice(0, n), pos: Array(n).fill(0), items: Array(n).fill(false), plums: Array(n).fill(0),
@@ -30,8 +30,8 @@
     if (S.over || S.ask || S.turn !== slot) return null;
     const ev = [];
     if (S.ride[slot] >= 0) { ev.push({ e: "dismount", slot, from: S.ride[slot] }); S.ride[slot] = -1; }
-    if (usePlum && S.plums[slot] > 0) {
-      S.plums[slot]--;
+    if (usePlum && S.plums[slot] >= PLUMCOST) {
+      S.plums[slot] -= PLUMCOST;
       const dice = [1 + rnd(6), 1 + rnd(6)];
       ev.push({ e: "dice", slot, dice });
       return ev.concat(ask(S, slot, "pick", { dice }));
@@ -146,8 +146,8 @@
     if (a.q === "piggy") return o.carriers[0];
     return null;
   }
-  function wantsPlum(S, slot) { return S.plums[slot] > 0 && (S.pos[slot] >= 55 || S.plums[slot] >= 2); }
+  function wantsPlum(S, slot) { return S.plums[slot] >= PLUMCOST; }
 
-  const E = { JUMP, HOME, CLOCK, SLIPPER, PLUMS, MAXPLUMS, blank, addPlayer, restart, fix, roll, answer, auto, wantsPlum, nextSlot, landing };
+  const E = { JUMP, HOME, CLOCK, SLIPPER, PLUMS, MAXPLUMS, PLUMCOST, blank, addPlayer, restart, fix, roll, answer, auto, wantsPlum, nextSlot, landing };
   if (typeof module !== "undefined" && module.exports) module.exports = E; else root.LMT = E;
 })(this);
