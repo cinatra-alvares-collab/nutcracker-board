@@ -253,6 +253,17 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
 .players .cpu{flex:none; font-size:1rem; margin-right:2px}
 #namesDlg{max-height:94dvh; overflow:auto}
 #dlgSeg button[data-n="vs"]{white-space:nowrap; padding-left:.7em; padding-right:.7em}
+/* choices, sugarplums */
+.rollcol{display:grid; gap:6px; justify-items:stretch}
+.saycol{display:grid; gap:8px; min-width:0}
+#plumBtn{font:700 .82rem var(--serif); padding:.38em .8em; border-radius:999px; border:2px solid #b97ad0; background:#fbf2ff; color:#5d1f74; cursor:pointer; box-shadow:0 2px 0 #d9b4e6}
+#plumBtn[aria-pressed="true"]{background:#8e3aa6; border-color:#5d1f74; color:#fff}
+.choices{display:flex; flex-wrap:wrap; gap:6px; align-items:center}
+.choices .q{width:100%; font:700 .9rem var(--serif); color:var(--crimson)}
+.choices button{font:700 .9rem var(--serif); padding:.45em .85em; border-radius:999px; border:2px solid var(--crimson); background:#fff8f2; color:var(--crimson); cursor:pointer; box-shadow:0 2px 0 #e7a3b0}
+.choices button.big{background:var(--crimson); color:#fff; border-color:#8e1424}
+.choices .dd{display:inline-grid; place-items:center; width:1.5em; height:1.5em; border-radius:6px; background:#fff; color:var(--crimson); margin-right:2px}
+@media (orientation:landscape) and (max-height:560px) and (min-width:600px){ .stage .turnbar .saycol{flex:1; min-height:0; overflow-y:auto; width:100%} .choices button{font-size:.8rem; padding:.35em .6em} .rollcol{width:100%} }
 /* compact "Play online" box */
 .online{gap:8px; padding:10px 12px}
 .online #lobby{display:grid; grid-template-columns:repeat(auto-fit,minmax(112px,1fr)); gap:6px; align-items:stretch}
@@ -279,7 +290,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
       <radialGradient id="o3" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff0f5"/><stop offset=".3" stop-color="#f27aa0"/><stop offset="1" stop-color="#8a2148"/></radialGradient>
       <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".45"/></filter>
     </defs>
-    <image href="/board.jpg?v=65" x="0" y="0" width="1254" height="1264"/>
+    <image href="/board.jpg?v=66" x="0" y="0" width="1254" height="1264"/>
     <g id="nums"></g>
     <g id="marks"></g>
     <g id="tokens"></g>
@@ -288,8 +299,8 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
     <div class="turnbar" id="turnbar">
       <div class="die" id="die" aria-label="Die showing 1" role="img"></div>
       <div class="turn-side">
-        <button id="rollBtn">Roll the die</button>
-        <p class="status" id="status" aria-live="polite"></p>
+        <div class="rollcol"><button id="rollBtn">Roll the die</button><button id="plumBtn" class="plum" type="button" aria-pressed="false" hidden>🍬 Use a sugarplum</button></div>
+        <div class="saycol"><p class="status" id="status" aria-live="polite"></p><div class="choices" id="choices" hidden></div></div>
       </div>
     </div>
   </div>
@@ -356,9 +367,11 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
   </form>
 </dialog>
 
+<script src="/engine.js?v=1"></script>
 <script>
 (function(){
 "use strict";
+const E=window.LMT;   // the shared rules (engine.js)
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -554,12 +567,16 @@ const COLORS=[
   {name:"Nutcracker", c:"#c8202f", src:"/chars/nutcracker.png", h:138, ar:0.2955, face:0, pw:65, ph:220},
   {name:"Sugar Plum Fairy", c:"#d6407a", src:"/chars/sugar-plum-fairy.png", h:124, ar:0.8000, face:1, pw:176, ph:220},
   {name:"Toy Drummer", c:"#2f5fb8", src:"/chars/toy-drummer.png", h:118, ar:0.5727, face:1, pw:126, ph:220},
-  {name:"Swan Princess", c:"#a87412", src:"/chars/swan-princess.png", h:80, ar:0.8909, face:-1, pw:196, ph:220}
+  {name:"Swan Princess", c:"#a87412", src:"/chars/swan-princess.png", h:80, ar:0.8909, face:-1, pw:196, ph:220},
+  {name:"Clara", c:"#c2417a", src:"/chars/clara.png", h:118, ar:0.4955, face:1, pw:109, ph:220},
+  {name:"Franz", c:"#2f4f9e", src:"/chars/franz.png", h:120, ar:0.5682, face:1, pw:125, ph:220}
 ];
 const OFF=[[-24,0],[24,0],[-8,12],[8,12]];
+const the=c=>/^(Clara|Franz)$/.test(c.name)?c.name:"the "+c.name;   // "the Nutcracker", but just "Clara"
+const The=c=>{ const t=the(c); return t[0].toUpperCase()+t.slice(1); };
 /* special items: each character wins one by landing on their own picture, and loses it down a mouse tail */
-const ITEMNAME=["royal red cape","sparkling tiara","golden plume","royal velvet cape"];
-const GAINLINE=["👑 {n} claims the crown on 54 and is draped in a royal red cape!","✨ {n} finds the Sugar Plum Fairy and is crowned with her sparkling tiara!","🥁 {n} marches up to the Toy Drummer and wins a golden plume for the hat!","🦢 {n} glides up to the swan on 14 and wins a royal velvet cape!"];
+const ITEMNAME=["royal red cape","sparkling tiara","golden plume","royal velvet cape","little Nutcracker doll","golden sword"];
+const GAINLINE=["👑 {n} claims the crown on 54 and is draped in a royal red cape!","✨ {n} finds the Sugar Plum Fairy and is crowned with her sparkling tiara!","🥁 {n} marches up to the Toy Drummer and wins a golden plume for the hat!","🦢 {n} glides up to the swan on 14 and wins a royal velvet cape!","🎁 {n} finds Clara’s slipper on 12 and is given the little Nutcracker doll!","⚔️ {n} marches up to the toy drum and wins a golden sword!"];
 const ERM=(pts)=>pts.map(([x,y])=>`<path d="M${x},${y-2.2}l1.1,2.2l-1.1,2.6l-1.1,-2.6z" fill="#1d1410"/>`).join("");
 const ITEM_ART=[
   { back:`<path d="M5,68 C-14,100 -24,150 -20,180 Q32,197 85,180 C89,150 79,100 60,68 Z" fill="url(#itCapeRed)" stroke="#4a0a10" stroke-width="2"/>
@@ -579,13 +596,23 @@ const ITEM_ART=[
           <path d="M60,136 C86,128 126,129 154,142" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="3" stroke-linecap="round"/>
           <g fill="#f2cf6a"><circle cx="80" cy="150" r="1.6"/><circle cx="102" cy="146" r="1.6"/><circle cx="124" cy="149" r="1.6"/><circle cx="146" cy="154" r="1.6"/><circle cx="92" cy="160" r="1.4"/><circle cx="114" cy="158" r="1.4"/><circle cx="136" cy="161" r="1.4"/></g>
           <circle cx="44" cy="142" r="5" fill="url(#itGold)" stroke="#7a4a10" stroke-width="1"/>` }
+,
+  { back:"", front:`<g transform="translate(60 96)"><rect x="-6" y="-2" width="12" height="20" rx="2" fill="#c8202f" stroke="#4a0a10" stroke-width="1.2"/><path d="M-6,6 h12 M-6,11 h12" stroke="#f2cf6a" stroke-width="1.4"/>
+          <circle cx="0" cy="-7" r="5.5" fill="#fbe3cf" stroke="#4a0a10" stroke-width="1"/><path d="M-4,-5 q4,4 8,0 v3 q-4,3 -8,0z" fill="#fff"/><circle cx="-2" cy="-8.5" r=".9" fill="#222"/><circle cx="2" cy="-8.5" r=".9" fill="#222"/>
+          <rect x="-5" y="-21" width="10" height="9" rx="1.5" fill="#22203a" stroke="#000" stroke-width=".8"/><circle cx="0" cy="-21.5" r="2" fill="#e8b84a"/><rect x="-6" y="18" width="5" height="5" fill="#111"/><rect x="1" y="18" width="5" height="5" fill="#111"/></g>` },
+  { back:`<g transform="translate(40 104) rotate(28)"><rect x="-2.2" y="0" width="4.4" height="64" rx="1.5" fill="url(#itGold)" stroke="#7a4a10" stroke-width="1"/><path d="M0,4 V60" stroke="#fff6c8" stroke-width="1"/></g>`,
+    front:`<g transform="translate(40 104) rotate(28)"><rect x="-9" y="-3" width="18" height="5" rx="2.5" fill="url(#itGold)" stroke="#7a4a10" stroke-width="1"/><rect x="-2.6" y="-15" width="5.2" height="13" rx="2" fill="#7a1e14" stroke="#3a0a06" stroke-width="1"/><circle cx="0" cy="-17" r="3.4" fill="url(#itGold)" stroke="#7a4a10" stroke-width="1"/></g>` }
 ];
 function itemLayer(c,i,which){ const art=ITEM_ART[i]&&ITEM_ART[i][which]; if(!art) return "";
   const h=c.h, w=h*c.ar; return `<g class="item" visibility="hidden" transform="translate(${(-w/2).toFixed(1)} ${-h}) scale(${(w/c.pw).toFixed(4)} ${(h/c.ph).toFixed(4)})">${art}</g>`; }
+function drawPlums(){ const g=el("g",{"class":"plums","pointer-events":"none"});
+  g.innerHTML=E.PLUMS.map(n=>{ const [x,y]=center(n); const cx=x-C*.3, cy=y-C*.3;
+    return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})"><path d="M-15,0 l-6,-6 l1,12 z M15,0 l6,-6 l-1,12 z" fill="#f6d67a" stroke="#7a4a10" stroke-width="1"/><circle r="11" fill="url(#plumG)" stroke="#4a1450" stroke-width="1.4"/><ellipse cx="-3.5" cy="-4" rx="3.5" ry="2.2" fill="rgba(255,255,255,.6)"/></g>`; }).join("");
+  document.getElementById("poster").insertBefore(g,tokensG); }
 function setItem(p){ p.el.querySelectorAll(".item").forEach(g=>g.setAttribute("visibility",p.item?"inherit":"hidden")); }
 
 (function(){ const d=document.querySelector("#poster defs");
-  d.insertAdjacentHTML("beforeend",'<linearGradient id="itCapeRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8343f"/><stop offset=".55" stop-color="#b5121f"/><stop offset="1" stop-color="#6e0a14"/></linearGradient><linearGradient id="itCapeBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a74d8"/><stop offset=".55" stop-color="#2c3f9e"/><stop offset="1" stop-color="#18245e"/></linearGradient><linearGradient id="itGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#e2ad3c"/><stop offset="1" stop-color="#9a6418"/></linearGradient><linearGradient id="itPlume" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e9b440"/><stop offset=".6" stop-color="#fff2b8"/><stop offset="1" stop-color="#fffdf2"/></linearGradient>');
+  d.insertAdjacentHTML("beforeend",'<radialGradient id="plumG" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#d98ae6"/><stop offset=".6" stop-color="#8e3aa6"/><stop offset="1" stop-color="#4f1a60"/></radialGradient><linearGradient id="itCapeRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8343f"/><stop offset=".55" stop-color="#b5121f"/><stop offset="1" stop-color="#6e0a14"/></linearGradient><linearGradient id="itCapeBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5a74d8"/><stop offset=".55" stop-color="#2c3f9e"/><stop offset="1" stop-color="#18245e"/></linearGradient><linearGradient id="itGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset=".5" stop-color="#e2ad3c"/><stop offset="1" stop-color="#9a6418"/></linearGradient><linearGradient id="itPlume" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#e9b440"/><stop offset=".6" stop-color="#fff2b8"/><stop offset="1" stop-color="#fffdf2"/></linearGradient>');
 d.insertAdjacentHTML("beforeend",'<filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="3.5" flood-color="#ffd76a" flood-opacity="1"/><feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".45"/></filter><filter id="lift" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2" flood-color="#3b0a0e" flood-opacity=".4"/></filter>');
 })();
 function figure(c,ch){ const h=c.h, w=h*c.ar;
@@ -600,19 +627,23 @@ function setTag(p){
   let w=p.player.length*14+26; try{ const L=t.getComputedTextLength(); if(L>0) w=L+28; }catch(e){}
   r.setAttribute("x",(-w/2).toFixed(1)); r.setAttribute("width",w.toFixed(1));
 }
+const plumBtn=document.getElementById("plumBtn");
+plumBtn.addEventListener("click",()=>{ plumOn=!plumOn; refresh(); });
 const tokensG=document.getElementById("tokens"), statusEl=document.getElementById("status"),
       playersEl=document.getElementById("players"), rollBtn=document.getElementById("rollBtn"), dieEl=document.getElementById("die");
 const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 dieEl.innerHTML="<i></i>".repeat(9);
 function showDie(v){ [...dieEl.children].forEach((p,i)=>p.classList.toggle("on",PIPS[v].includes(i))); dieEl.setAttribute("aria-label","Die showing "+v); }
+drawPlums();
 showDie(1);
 const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep=ms=>new Promise(r=>setTimeout(r,reduce?Math.min(ms,30):ms));
 let count=2, players=[], turn=0, busy=false, over=false;
 function setPos(p,x,y,lift=0){
   if(Math.abs(x-p.x)>.5) p.dir=x>p.x?1:-1;
-  p.x=x; p.y=y; const o=OFF[p.i];
-  p.el.setAttribute("transform",`translate(${(x+o[0]).toFixed(1)} ${(y+36+o[1]).toFixed(1)})`);
+  p.x=x; p.y=y; const c=p.ride>=0?players[p.ride]:null, o=c?OFF[c.i]:OFF[p.i];
+  if(c) p.el.setAttribute("transform",`translate(${(x+o[0]+10).toFixed(1)} ${(y+36+o[1]-c.h*.42).toFixed(1)}) scale(.78)`);
+  else p.el.setAttribute("transform",`translate(${(x+o[0]).toFixed(1)} ${(y+36+o[1]).toFixed(1)})`);
   if(zoomed && busy) lookAt(x,y,false);
   p.lift.setAttribute("transform",`translate(0 ${(-lift).toFixed(1)})`);
   const sx=p.face===0?1:(p.dir*p.face>0?1:-1); p.flip.setAttribute("transform",`scale(${sx} 1)`);
@@ -637,9 +668,9 @@ function linear(p,x,y,ms){
 }
 function renderPlayers(){
   players.forEach((p,i)=>{ p.player=namesFor(i); setTag(p); });
-  playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:32px;width:auto;flex:none"><span class="who">${p.player?`<b>${esc(p.player)}</b><small>${p.name}</small>`:`<b>${p.name}</b>`}</span>${p.item?`<span class="itm" title="${ITEMNAME[p.ch]}">✨</span>`:""}${p.cpu?`<span class="cpu" title="Played by the computer">🤖</span>`:""}<span class="pos">${p.pos||"–"}</span></li>`).join("");
+  playersEl.innerHTML=players.map((p,i)=>`<li class="${i===turn&&!over?"turn":""}"><img src="${p.src}" alt="" style="height:32px;width:auto;flex:none"><span class="who">${p.player?`<b>${esc(p.player)}</b><small>${p.name}</small>`:`<b>${p.name}</b>`}</span>${p.item?`<span class="itm" title="${ITEMNAME[p.ch]}">✨</span>`:""}${p.cpu?`<span class="cpu" title="Played by the computer">🤖</span>`:""}${p.slipper?`<span class="itm" title="Clara’s slipper: throw it to stop a mouse tail">👠</span>`:""}${p.plums?`<span class="itm" title="Sugarplums: use one to roll two dice and pick">🍬${p.plums>1?p.plums:""}</span>`:""}${p.ride>=0&&players[p.ride]?`<span class="itm" title="Riding on ${esc(label(players[p.ride]))}’s back">🐴</span>`:""}<span class="pos">${p.pos||"–"}</span></li>`).join("");
   players.forEach((p,i)=>{ const on=i===turn&&!over&&p.pos; p.ring.setAttribute("visibility",on?"visible":"hidden"); p.el.classList.toggle("active",!!on); p.el.querySelector("image").setAttribute("filter",on?"url(#glow)":"url(#lift)"); });
-  players.filter(p=>p.pos).sort((a,b)=>(a.y-b.y)||(a.i===turn?1:-1)).forEach(p=>tokensG.appendChild(p.el));
+  players.filter(p=>p.pos).sort((a,b)=>(a.y-b.y)||((a.ride>=0)-(b.ride>=0))||(a.i===turn?1:-1)).forEach(p=>tokensG.appendChild(p.el));
 }
 const say=h=>statusEl.innerHTML=h;
 const esc=t=>String(t).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
@@ -658,6 +689,15 @@ const LINES={
   bump:["{n} rolls {v}, but the crown needs exactly {need}. Back to the sugarplums on {from}.","So close! {n} needs a {need}, rolls a {v}, and waits on {from}. Patience, little nutcracker.","Too many sugarplums: a {v}! {n} needs exactly {need} and stays put on {from}.","{n} rolls {v} and overshoots the crown. The Mouse King snickers. Still on {from}."],
   six:["A six! The Nutcracker grants another roll.","Six! Encore, encore!","A six! Another go, you lucky sugarplum.","Six! The orchestra plays on. Roll again."],
   sixOther:["A six! {n} gets an encore.","Six! {n} rolls again. The Mouse King is not amused.","A six! Another go for {n}, the lucky sugarplum."],
+  plum:["🍬 {n} munches a sugarplum and rolls two dice: {a} and {b}. Which one?","Sugarplum power! {n} rolls a {a} and a {b}."],
+  riders:["{r} rides along on their back!","{r} clings on for the ride!"],
+  tailwait:["Eek! {n} lands on a mouse tail at {to}…","Uh-oh, a mouse tail at {to}! {n} reaches for the slipper…"],
+  shield:["👠 {n} hurls Clara’s slipper! The mouse scurries off and {n} stays on {at}.","Thwack! {n}’s slipper bonks the mouse. Safe on {at}!"],
+  slipper:["👠 {n} picks up Clara’s slipper. Save it to stop a mouse tail!"],
+  gotplum:["🍬 {n} pockets a sugarplum ({c}). Use it to roll two dice and pick one.","Ooh, a sugarplum for {n}! That makes {c}."],
+  piggy:["🐴 {n} hops onto {c}’s back for a free ride!","{n} climbs aboard {c}. Giddy-up!"],
+  stay:["{n} decides to stay put."],
+  deciding:["{n} is deciding…"],
   lost:["Squeak! The mice snatched {n}’s {it}.","Oh no, the mice made off with {n}’s {it}!","The Mouse King pinches {n}’s {it}. How rude."],
   swap:["🕰 Midnight! Drosselmeyer swirls his cape and swaps {a} and {b}!","🕰 The clock strikes twelve… poof! {a} and {b} trade places.","🕰 Bong! Drosselmeyer’s magic whisks {a} and {b} into each other’s spots."],
   grow:["🕰 Midnight! The Christmas tree grows and everyone skips ahead two squares!","🕰 The clock strikes twelve and the tree grows tall. Everyone hops forward two!"],
@@ -671,12 +711,12 @@ function quip(kind,vars){ const a=LINES[kind]; let i=Math.floor(Math.random()*a.
 const steady=(kind,vars,seed)=>{ const a=LINES[kind]; return a[Math.abs(seed)%a.length].replace(/\{(\w+)\}/g,(_,k)=>vars[k]!==undefined?vars[k]:""); };
 const store={get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }};
 let localNames=store.get("lmt-local-names",[]), onlineNames=[], onlineChars=[];
-let localChars=store.get("lmt-local-chars",[0,1,2,3]), localCpu=store.get("lmt-local-cpu",[false,false,false,false]);
+let localChars=store.get("lmt-local-chars",[0,1,2,3,4,5]), localCpu=store.get("lmt-local-cpu",[false,false,false,false]);
 function fixChars(a,n){ const out=[], used=new Set();
-  for(let i=0;i<n;i++){ let c=Array.isArray(a)?a[i]:undefined; if(!(Number.isInteger(c)&&c>=0&&c<4)||used.has(c)) c=[0,1,2,3].find(k=>!used.has(k)); out.push(c); used.add(c); }
+  for(let i=0;i<n;i++){ let c=Array.isArray(a)?a[i]:undefined; if(!(Number.isInteger(c)&&c>=0&&c<COLORS.length)||used.has(c)) c=[...COLORS.keys()].find(k=>!used.has(k)); out.push(c); used.add(c); }
   return out; }
 if(!Array.isArray(localCpu)) localCpu=[false,false,false,false];
-localChars=fixChars(localChars,4);
+localChars=fixChars(localChars,6);
 { const n=+store.get("lmt-count",2); if(n>=1&&n<=4) count=n; }
 if(!Array.isArray(localNames)) localNames=[];
 function namesFor(i){
@@ -708,15 +748,24 @@ function isVacant(i){ return mode!=="local" && vacant.includes(i); }
 function liveCount(){ return players.filter((p,i)=>!isVacant(i)).length; }
 function nextSlot(s){ for(let k=1;k<=players.length;k++){ const j=(s+k)%players.length; if(!isVacant(j)) return j; } return s; }
 function waitingForOpponent(){ return mode==="online" && isPublic && liveCount()<2 && players.every(p=>p.pos===0); }
-function canRoll(){ return !busy && !over && !pendingRoll && players.length>0 && (mode==="local" ? !(players[turn]&&players[turn].cpu) : (turn===mySlot && !waitingForOpponent())); }
+function canRoll(){ return !busy && !over && !pendingRoll && !asking && players.length>0 && (mode==="local" ? !(players[turn]&&players[turn].cpu) : (turn===mySlot && !waitingForOpponent())); }
 function saveLocal(){
-  if(mode!=="local" || busy) return;
-  try{ sessionStorage.setItem("lmt-local-game",JSON.stringify({n:players.length,pos:players.map(p=>p.pos),items:players.map(p=>!!p.item),chars:players.map(p=>p.ch),turn,over})); }catch(e){}
+  if(mode!=="local" || busy || !S) return;
+  try{ sessionStorage.setItem("lmt-local-game",JSON.stringify({v:2,S})); }catch(e){}
 }
 function loadLocal(){
-  try{ const g=JSON.parse(savedLocalRaw||"null");
-       if(g && g.n>=1 && g.n<=4 && Array.isArray(g.pos) && g.pos.length===g.n && g.pos.every(v=>Number.isInteger(v)&&v>=0&&v<=100)) return g; }catch(e){}
+  try{ const g=JSON.parse(savedLocalRaw||"null"); if(!g) return null;
+       if(g.v===2 && g.S && g.S.n>=1 && g.S.n<=4) return E.fix(g.S);
+       if(g.n>=1 && g.n<=4 && Array.isArray(g.pos)){ const st=E.blank(g.n,fixChars(g.chars,g.n)); st.pos=g.pos.slice(0,g.n); st.items=(g.items||[]).slice(0,g.n).concat(Array(g.n).fill(false)).slice(0,g.n); st.turn=Math.min(g.turn|0,g.n-1); st.over=!!g.over; return st; }
+  }catch(e){}
   return null;
+}
+// draw everything from a state: positions, items, sugarplums, slippers, riders
+function drawState(st){
+  build(st.n,st.pos,st.turn,st.over,st.items,st.chars);
+  players.forEach((p,i)=>{ p.plums=st.plums?st.plums[i]|0:0; p.slipper=!!(st.slipper&&st.slipper[i]); p.ride=st.ride?st.ride[i]:-1; if(p.ride>=0 && p.pos){ setPos(p,p.x,p.y); } });
+  asking= st.ask ? {e:"ask",slot:st.ask.slot,q:st.ask.q,opts:st.ask.opts} : null;
+  renderPlayers(); refresh(); showChoices();
 }
 function refresh(){
   saveLocal();
@@ -725,6 +774,9 @@ function refresh(){
     rollBtn.textContent= waitingForOpponent() ? "Waiting for an opponent…" : turn===mySlot ? "Roll the die" : `${label(players[turn])}’s turn`;
   } else rollBtn.textContent= (mode==="local" && !over && players[turn] && players[turn].cpu) ? "Computer’s turn…" : "Roll the die";
   if(mode==="local") cpuTurn();
+  const cur=players[turn], havePlums=canRoll() && cur && cur.plums>0;
+  plumBtn.hidden=!havePlums; if(!havePlums) plumOn=false;
+  if(havePlums){ plumBtn.setAttribute("aria-pressed",String(plumOn)); plumBtn.textContent=plumOn?`🍬 Sugarplum on: roll two dice`:`🍬 Use a sugarplum (${cur.plums})`; }
   playersEl.querySelectorAll("li .tag").forEach(t=>t.remove());
   playersEl.querySelectorAll("li").forEach((li,i)=>{
     if(mode==="local") return;
@@ -741,7 +793,8 @@ function prompt0(){
   else if(p.pos===0) say(`${who(p)}, roll to tiptoe onto the board.`);
   else say(steady("next",{n:nm(p)},turn+p.pos));
 }
-function newGame(){ build(mode==="local"?count:players.length); prompt0(); }
+function newGame(){ if(mode==="local") newLocalState(); build(mode==="local"?count:players.length); prompt0(); }
+function newLocalState(){ S=E.blank(count, fixChars(localChars,count)); }
 
 /* ---------- zoom on small screens ---------- */
 const view=document.getElementById("boardview"), zoomBtn=document.getElementById("zoomBtn");
@@ -826,7 +879,7 @@ function announceJoin(p){
   Snd.ding();
   try{ navigator.vibrate && navigator.vibrate([120,80,120]); }catch(e){}
   const t=document.getElementById("toast");
-  t.innerHTML=`<img src="${p.src}" alt=""><span>🔔 <b>${esc(label(p))}</b> joined${p.player?` as the ${p.name}`:""}!</span>`;
+  t.innerHTML=`<img src="${p.src}" alt=""><span>🔔 <b>${esc(label(p))}</b> joined${p.player?` as ${the(p)}`:""}!</span>`;
   t.hidden=false; t.style.animation="none"; void t.offsetWidth; t.style.animation="";
   clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.hidden=true,4500);
   if(document.hidden){
@@ -863,7 +916,7 @@ function celebrate(p){
   document.getElementById("winImg").src=p.src;
   const mine= mode==="online" && p.i===mySlot;
   document.getElementById("winTitle").textContent= mine ? `You win${p.player?", "+p.player:""}!` : `${label(p)} wins!`;
-  document.getElementById("winSub").textContent= p.player ? `${p.player} danced the ${p.name} all the way to the crown.` : `The ${p.name} danced all the way to the crown.`;
+  document.getElementById("winSub").textContent= p.player ? `${p.player} danced ${the(p)} all the way to the crown.` : `${The(p)} danced all the way to the crown.`;
   winWrap.hidden=false;
   setTimeout(()=>{ try{ document.getElementById("againBtn").focus({preventScroll:true}); }catch(e){} },700);
 }
@@ -872,31 +925,8 @@ document.getElementById("againBtn").addEventListener("click",()=>{ winWrap.hidde
 winWrap.addEventListener("click",e=>{ if(e.target===winWrap) winWrap.hidden=true; });
 
 /* ---------- moves (the same on every device) ---------- */
-/* items and Drosselmeyer's midnight magic: the same rules as the server */
-const HOME=[[54],[52,69],[36,45],[14]], CLOCK=22;
-function extras(pos,items,slot,kind,rnd,chars){
-  const r={gains:[],lose:false,magic:null};
-  if(kind==="tail" && items[slot]){ items[slot]=false; r.lose=true; }
-  if(pos[slot]===CLOCK){
-    const others=pos.map((p,i)=>i).filter(i=>i!==slot && pos[i]>0 && pos[i]<100);
-    if(others.length && rnd(2)===0){ const o=others[rnd(others.length)], a=pos[slot], b=pos[o]; pos[slot]=b; pos[o]=a;
-      r.magic={kind:"swap",with:o,moves:[{slot,from:a,to:b},{slot:o,from:b,to:a}]}; }
-    else { const moves=[]; pos.forEach((p,i)=>{ if(p>0 && p<99){ const to=Math.min(99,p+2); moves.push({slot:i,from:p,to}); pos[i]=to; } }); r.magic={kind:"grow",moves}; }
-  }
-  new Set([slot,...(r.magic?r.magic.moves.map(x=>x.slot):[])]).forEach(i=>{ if(!items[i] && (HOME[chars[i]]||[]).includes(pos[i])){ items[i]=true; r.gains.push(i); } });
-  return r;
-}
-
-function computeMove(slot){
-  const p=players[slot], v=1+Math.floor(Math.random()*6), from=p.pos, target=from+v;
-  let to=target, dest=target, kind="walk";
-  if(target>100){ to=from; dest=from; kind="bump"; }
-  else if(JUMP[target]){ dest=JUMP[target]; kind=dest>target?"ladder":"tail"; }
-  const win=dest===100, again=!win&&v===6;
-  const pos=players.map(q=>q.pos); pos[slot]=dest;
-  const ex=win?{gains:[],lose:false,magic:null}:extras(pos,players.map(q=>!!q.item),slot,kind,n=>Math.floor(Math.random()*n),players.map(q=>q.ch));
-  return {t:"move",slot,v,from,to,dest,kind,win,again,next:(win||again)?slot:nextSlot(slot),gains:ex.gains,lose:ex.lose,magic:ex.magic};
-}
+let S=null;          // the game state (the page keeps it for games on this device; the server sends it for online games)
+let asking=null, plumOn=false;
 async function doMagic(mg){
   Snd.magic();
   if(mg.kind==="swap"){
@@ -913,45 +943,100 @@ function magicText(mg){
   return quip(mg.moves.length>1?"grow":"growOne",{});
 }
 function itemGained(q){ Snd.gain(); if(reduce) return; fxShow(sparkHtml(q.x,q.y-q.h*.55,q.h*q.ar+40,q.h+20,14,0),1600); }
-async function applyMove(m){
-  autoZoom();
-  busy=true; refresh();
-  const p=players[m.slot]; if(!p){ busy=false; return; }
-  tokensG.appendChild(p.el);
-  dieEl.classList.remove("roll"); void dieEl.offsetWidth; dieEl.classList.add("roll");
-  Snd.dice();
-  for(let k=0;k<7;k++){ showDie(1+Math.floor(Math.random()*6)); await sleep(55); }
-  showDie(m.v); await sleep(60);
-  if(m.kind==="bump"){
-    Snd.bump();
-    say(quip("bump",{n:nm(p),v:m.v,need:100-m.from,from:m.from}));
-  } else {
-    if(p.pos===0){ const [x,y]=center(1); p.x=x-80; p.y=y; setPos(p,x-80,y); p.el.setAttribute("visibility","visible"); }
-    for(let s=m.from+1;s<=m.to;s++){ p.pos=s; const [x,y]=center(s); if(s===2) rustleLeaves(); Snd.step(); await tween(p,x,y,170); await sleep(30); }
-    popIcon(m.to);
-    let msg=quip(m.from===0?"start":m.v<=2?"small":"walk",{n:nm(p),v:m.v,to:m.to});
-    if(m.kind==="ladder"||m.kind==="tail"){
-      await sleep(220);
-      m.kind==="ladder"?Snd.ladder():Snd.tail();
-      await follow(p,ROUTE[m.to],m.kind==="ladder"?800:1300);
-      msg=quip(m.kind==="ladder"?"ladder":m.to===99?"tail99":"tail",{n:nm(p),v:m.v,to:m.to,d:m.dest});
-    }
-    p.pos=m.dest; const [cx,cy]=center(m.dest); setPos(p,cx,cy);
-    if(m.dest!==m.to) popIcon(m.dest);
-    if(m.lose && p.item){ p.item=false; setItem(p); msg+=` ${quip("lost",{n:nm(p),it:ITEMNAME[p.ch]})}`; }
-    if(m.magic){ say(msg); await sleep(2300); await doMagic(m.magic); msg=magicText(m.magic); }
-    for(const i of (m.gains||[])){ const q=players[i]; if(q && !q.item){ q.item=true; setItem(q); itemGained(q); msg+=` ${GAINLINE[q.ch].replace("{n}",nm(q))}`; } }
-    if(m.win){ Snd.win(); over=true; busy=false; renderPlayers(); refresh(); celebrate(p);
-      say(`${nm(p)} reaches the crown on 100 and rules the Land of Sweets! 👑 Press New game for another round.`); return; }
-    say(msg);
-  }
-  await sleep(300);
-  turn=m.next; busy=false; renderPlayers(); refresh();
-  { const n=players[turn]; if(n && n.pos) setTimeout(()=>lookAt(n.x,n.y,true),350); }
-  const n=players[turn];
-  if(m.again){ Snd.ladder(); statusEl.innerHTML+= ` <strong>${(mode==="online" && turn!==mySlot) ? quip("sixOther",{n:esc(label(n))}) : quip("six",{})}</strong>`; return; }
-  statusEl.innerHTML+= (mode==="online" && turn===mySlot) ? ` <strong>${quip("mine",{})}</strong>` : ` <span style="opacity:.8">${quip("next",{n:nm(n)})}</span>`;
+/* ---------- playing out what the rules decided ---------- */
+let lineBuf="";
+const add=h=>{ lineBuf+=(lineBuf?" ":"")+h; say(lineBuf); };
+async function rollDie(v){ dieEl.classList.remove("roll"); void dieEl.offsetWidth; dieEl.classList.add("roll"); Snd.dice();
+  for(let k=0;k<7;k++){ showDie(1+Math.floor(Math.random()*6)); await sleep(55); } showDie(v); await sleep(60); }
+function ridersOn(slot){ return players.filter(q=>q.ride===slot); }
+async function walk(p,from,to,riders){
+  if(p.pos===0){ const [x,y]=center(1); p.x=x-80; p.y=y; setPos(p,x-80,y); p.el.setAttribute("visibility","visible"); }
+  for(let s=from+1;s<=to;s++){ p.pos=s; const [x,y]=center(s); if(s===2) rustleLeaves(); Snd.step();
+    await Promise.all([tween(p,x,y,170),...riders.map(r=>{ r.pos=s; return tween(r,x,y,170); })]); await sleep(30); }
 }
+async function slideAlong(p,at,kind,riders){
+  await sleep(220); kind==="ladder"?Snd.ladder():Snd.tail();
+  await Promise.all([follow(p,ROUTE[at],kind==="ladder"?800:1300),...riders.map(r=>follow(r,ROUTE[at],kind==="ladder"?800:1300))]);
+}
+async function playEvents(evs){
+  if(!evs || !evs.length) return;
+  autoZoom(); busy=true; asking=null; showChoices(); refresh();
+  for(const ev of evs) await playOne(ev);
+  busy=false; renderPlayers(); refresh(); saveLocal();
+  if(asking) showChoices();
+}
+async function playOne(ev){
+  const p=players[ev.slot];
+  switch(ev.e){
+    case "dismount": if(p){ p.ride=-1; setPos(p,p.x,p.y); } break;
+    case "dice": lineBuf=""; await rollDie(ev.dice[0]); await sleep(120); await rollDie(ev.dice[1]);
+      add(quip("plum",{n:nm(p),a:ev.dice[0],b:ev.dice[1]})); break;
+    case "move": {
+      if(!p) break;
+      if(!ev.plum){ lineBuf=""; await rollDie(ev.v); } else showDie(ev.v);
+      tokensG.appendChild(p.el);
+      const riders=(ev.riders||[]).map(i=>players[i]).filter(Boolean);
+      if(ev.kind==="bump"){ Snd.bump(); add(quip("bump",{n:nm(p),v:ev.v,need:100-ev.from,from:ev.from})); break; }
+      await walk(p,ev.from,ev.to,riders); popIcon(ev.to);
+      let msg=quip(ev.from===0?"start":ev.v<=2?"small":"walk",{n:nm(p),v:ev.v,to:ev.to});
+      if(riders.length) msg+=" "+quip("riders",{r:riders.map(nm).join(" and ")});
+      if(ev.kind==="tailwait"){ Snd.bump(); msg=quip("tailwait",{n:nm(p),to:ev.to}); }
+      if(ev.kind==="ladder"||ev.kind==="tail"){ await slideAlong(p,ev.to,ev.kind,riders);
+        msg=quip(ev.kind==="ladder"?"ladder":ev.to===99?"tail99":"tail",{n:nm(p),v:ev.v,to:ev.to,d:ev.dest}); }
+      p.pos=ev.dest; const [cx,cy]=center(ev.dest); setPos(p,cx,cy); riders.forEach(r=>{ r.pos=ev.dest; setPos(r,cx,cy); });
+      if(ev.dest!==ev.to) popIcon(ev.dest);
+      add(msg); break; }
+    case "shield": { Snd.sparkle(); itemGained(p); p.slipper=false; add(quip("shield",{n:nm(p),at:ev.at})); await sleep(500); break; }
+    case "slide": { const riders=(ev.riders||[]).map(i=>players[i]).filter(Boolean);
+      await slideAlong(p,ev.from,"tail",riders); p.pos=ev.dest; const [cx,cy]=center(ev.dest); setPos(p,cx,cy); riders.forEach(r=>{ r.pos=ev.dest; setPos(r,cx,cy); });
+      popIcon(ev.dest); add(quip(ev.from===99?"tail99":"tail",{n:nm(p),to:ev.from,d:ev.dest})); break; }
+    case "lose": if(p && p.item){ p.item=false; setItem(p); add(quip("lost",{n:nm(p),it:ITEMNAME[p.ch]})); } break;
+    case "gain":
+      if(ev.what==="item"){ p.item=true; setItem(p); itemGained(p); add(GAINLINE[p.ch].replace("{n}",nm(p))); }
+      else if(ev.what==="slipper"){ p.slipper=true; Snd.sparkle(); add(quip("slipper",{n:nm(p)})); }
+      else if(ev.what==="plum"){ p.plums=ev.count; Snd.sparkle(); fxShow(sparkHtml(p.x,p.y-30,60,60,6,0),1200); add(quip("gotplum",{n:nm(p),c:ev.count})); }
+      renderPlayers(); break;
+    case "magic": say(lineBuf); await sleep(reduce?50:1600); await doMagic(ev); lineBuf=magicText(ev); say(lineBuf); break;
+    case "piggy": { const c=players[ev.on]; p.ride=ev.on; Snd.step(); await tween(p,c.x,c.y,300); setPos(p,c.x,c.y); renderPlayers(); add(quip("piggy",{n:nm(p),c:nm(c)})); break; }
+    case "stay": add(quip("stay",{n:nm(p)})); break;
+    case "ask": asking=ev; if(players[ev.slot] && !mine(ev.slot)) add(quip("deciding",{n:nm(players[ev.slot])})); break;
+    case "turn": {
+      if(ev.win){ Snd.win(); over=true; busy=false; renderPlayers(); refresh(); celebrate(p);
+        say(`${nm(p)} reaches the crown on 100 and rules the Land of Sweets! 👑 Press New game for another round.`); return; }
+      await sleep(300); turn=ev.turn; renderPlayers();
+      const n=players[turn]; if(n && n.pos) setTimeout(()=>lookAt(n.x,n.y,true),350);
+      if(ev.again){ Snd.ladder(); add(`<strong>${(mode==="online" && turn!==mySlot) ? quip("sixOther",{n:esc(label(n))}) : quip("six",{})}</strong>`); }
+      else add((mode==="online" && turn===mySlot) ? `<strong>${quip("mine",{})}</strong>` : `<span style="opacity:.8">${quip("next",{n:nm(n)})}</span>`);
+      break; }
+  }
+}
+// whose decisions can be made on this device
+const mine=slot=>mode==="local" ? !(players[slot]&&players[slot].cpu) : slot===mySlot;
+const choicesEl=document.getElementById("choices");
+function showChoices(){
+  const a=asking; choicesEl.hidden=true; choicesEl.innerHTML="";
+  if(!a || busy || over || !players[a.slot]) return;
+  if(!mine(a.slot)){ if(mode==="local") cpuAnswer(); return; }
+  const me=players[a.slot], o=a.opts, B=(c,h,cls="")=>`<button type="button" class="${cls}" data-c='${JSON.stringify(c)}'>${h}</button>`;
+  let h="";
+  if(a.q==="pick") h=o.dice.map((v,i)=>{ const t=E.landing(me.pos,v); return B(i,`<b class="dd">${v}</b> → ${t}${t>me.pos+v?" 🪜":t<me.pos+v&&me.pos+v<=100?" 🐭":""}`,"big"); }).join("");
+  if(a.q==="shield") h=B("throw",`👠 Throw the slipper (stay on ${o.at})`,"big")+B("slide",`Slide down to ${o.dest}`);
+  if(a.q==="midnight") h=o.others.map(i=>B(i,`Swap with ${esc(label(players[i]))} (on ${players[i].pos})`)).join("")+B("grow","🎄 Grow the tree: everyone +2","big");
+  if(a.q==="piggy") h=o.carriers.map(i=>B(i,`Hop on ${esc(label(players[i]))}’s back`,"big")).join("")+B("stay","Stay here");
+  const title={pick:"Pick a die",shield:"A mouse tail! Throw Clara’s slipper?",midnight:"Midnight! Your choice:",piggy:"Piggyback?"}[a.q];
+  choicesEl.innerHTML=`<span class="q">${title}</span>`+h; choicesEl.hidden=false;
+  const f=choicesEl.querySelector("button"); if(f && !matchMedia("(hover:none)").matches) f.focus({preventScroll:true});
+}
+choicesEl.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b || !asking) return;
+  const choice=JSON.parse(b.dataset.c), a=asking; asking=null; choicesEl.hidden=true; Snd.resume();
+  if(mode==="online"){ wsSend({t:"answer",choice}); return; }
+  localAnswer(a.slot,choice);
+});
+function localAnswer(slot,choice){ const ev=E.answer(S,slot,choice,n=>Math.floor(Math.random()*n)); enqueue(()=>playEvents(ev)); }
+let cpuAskTimer=null;
+function cpuAnswer(){ clearTimeout(cpuAskTimer); const a=asking;
+  cpuAskTimer=setTimeout(()=>{ if(asking!==a || mode!=="local") return; asking=null; localAnswer(a.slot,E.auto(S)); },reduce?150:1300); }
 
 /* ---------- online play (the server keeps the game) ---------- */
 let ws=null, wantOnline=false, retry=0, retryTimer=null, lastMsg=0, firstSync=false;
@@ -995,13 +1080,14 @@ function handle(m){
     case "sync": enqueue(async()=>{
       vacant=m.vacant||[]; isPublic=!!m.public; onlineNames=Array.isArray(m.names)?m.names:[];
       onlineChars=Array.isArray(m.chars)?m.chars:[];
-      if(firstSync || m.n!==players.length || players.some((p,i)=>p.pos!==m.pos[i] || (onlineChars[i]!=null && p.ch!==onlineChars[i]))) build(m.n,m.pos,m.turn,m.over,m.items||[],onlineChars);
-      else { turn=m.turn; over=m.over; players.forEach((p,i)=>{ p.item=!!(m.items&&m.items[i]); setItem(p); }); renderPlayers(); refresh(); }
+      if(firstSync || m.n!==players.length || players.some((p,i)=>p.pos!==m.pos[i] || (onlineChars[i]!=null && p.ch!==onlineChars[i]))) drawState({n:m.n,pos:m.pos,turn:m.turn,over:m.over,items:m.items||[],chars:onlineChars,plums:m.plums,slipper:m.slipper,ride:m.ride,ask:m.ask});
+      else { turn=m.turn; over=m.over; players.forEach((p,i)=>{ p.item=!!(m.items&&m.items[i]); setItem(p); p.plums=m.plums?m.plums[i]:0; p.slipper=!!(m.slipper&&m.slipper[i]); p.ride=m.ride?m.ride[i]:-1; setPos(p,p.x,p.y); });
+        asking=m.ask?{e:"ask",slot:m.ask.slot,q:m.ask.q,opts:m.ask.opts}:null; renderPlayers(); refresh(); showChoices(); }
       firstSync=false; pendingRoll=false; refresh();
       setNet(`You’re ${who(players[mySlot])} in game <strong>${code}</strong>.`);
       prompt0();
     }); break;
-    case "move": enqueue(async()=>{ pendingRoll=false; await applyMove(m); refresh(); }); break;
+    case "ev": enqueue(async()=>{ pendingRoll=false; await playEvents(m.events); refresh(); }); break;
     case "note": enqueue(async()=>{
       const p=players[m.slot]; if(!p || m.slot===mySlot && m.text==="join") return;
       if(m.text==="join"){ setNet(`${who(p)} joined. ${liveCount()} of ${isPublic?2:4} players here.`); announceJoin(p); }
@@ -1047,12 +1133,12 @@ let afterNames=null;
 function row(c,i,val,lab){
   return `<div class="namerow"><img src="${c.src}" alt=""><label>${lab}<input data-i="${i}" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="Name" value="${esc(val)}"></label></div>`;
 }
-let dlgChars=[0,1,2,3], dlgCpu=[false,false,false,false], myChar=Number(store.get("lmt-my-char",0))||0;
+let dlgChars=[0,1,2,3,4,5], dlgCpu=[false,false,false,false], myChar=Number(store.get("lmt-my-char",0))||0;
 function picker(sel,i){ return `<div class="pick" role="group" aria-label="Choose a character">${COLORS.map((c,k)=>`<button type="button" class="ch" data-row="${i}" data-ch="${k}" aria-pressed="${k===sel}" title="${c.name}"><img src="${c.src}" alt="${c.name}"></button>`).join("")}</div>`; }
 function localRow(i,val){
   const ch=dlgChars[i], c=COLORS[ch], cpu=!!dlgCpu[i];
   return `<div class="namerow pickrow${cpu?" cpu":""}">${picker(ch,i)}
-    <label>${cpu?"The computer plays":"Plays"} the ${c.name}<input data-i="${i}" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="${cpu?"Computer":"Name"}" value="${esc(val)}"></label>
+    <label>${cpu?"The computer plays":"Plays"} ${the(c)}<input data-i="${i}" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="${cpu?"Computer":"Name"}" value="${esc(val)}"></label>
     <div class="pp" role="group" aria-label="Who plays"><button type="button" data-row="${i}" data-cpu="0" aria-pressed="${!cpu}">Person</button><button type="button" data-row="${i}" data-cpu="1" aria-pressed="${cpu}">🤖 Computer</button></div></div>`;
 }
 function onlineRow(val,lab,canPick){
@@ -1073,7 +1159,7 @@ function drawLocalRows(keepTyped){
 function askLocalNames(){
   if(mode!=="local") return askMyName("rename",null);
   afterNames="local"; document.getElementById("dlgCount").hidden=false; setCount(count);
-  if(!dlg.open){ dlgChars=fixChars(players.length?players.map(p=>p.ch).concat(localChars.slice(players.length)):localChars,4); dlgCpu=localCpu.slice(0,4); }
+  if(!dlg.open){ dlgChars=fixChars(players.length?players.map(p=>p.ch).concat(localChars):localChars,6); dlgCpu=localCpu.slice(0,4); }
   hintEl.textContent="Pick a character for each player, and whether a person or the computer plays it.";
   drawLocalRows(dlg.open);
   goBtn.textContent="Let’s play"; openDlg();
@@ -1081,7 +1167,7 @@ function askLocalNames(){
 function askMyName(kind,then){
   afterNames={kind,then}; document.getElementById("dlgCount").hidden=true;
   const pick= kind==="create" || kind==="quick" || kind==="join";
-  const lab= kind==="rename" ? `You play the ${players[mySlot]?players[mySlot].name:"game"}` : "Your name";
+  const lab= kind==="rename" ? (players[mySlot]?`You play ${the(players[mySlot])}`:"Your name") : "Your name";
   hintEl.textContent= kind==="rename" ? "Change how your name shows to everyone in this game." : "Pick your character and type your name. If someone in the game already has that character, you’ll get another one.";
   rowsEl.innerHTML= kind==="rename" ? row(players[mySlot]||COLORS[0],0,myName(),lab) : onlineRow(myName(),lab,pick);
   goBtn.textContent= kind==="quick" ? "Find an opponent" : kind==="create" ? "Create the game" : kind==="join" ? "Join the game" : "Save";
@@ -1117,10 +1203,10 @@ dlg.addEventListener("close",()=>{
   if(!submitted || !job) return;
   if(job==="local"){
     vals.forEach((v,i)=>localNames[i]=v); store.set("lmt-local-names",localNames);
-    const chs=fixChars(dlgChars,4), samePeople=players.length===count && players.every((p,i)=>p.ch===chs[i]);
+    const chs=fixChars(dlgChars,6), samePeople=players.length===count && players.every((p,i)=>p.ch===chs[i]);
     localChars=chs; localCpu=dlgCpu.slice(0,4); store.set("lmt-local-chars",localChars); store.set("lmt-local-cpu",localCpu);
     if(samePeople) players.forEach((p,i)=>p.cpu=!!localCpu[i]);
-    else build(count,players.length===count?players.map(p=>p.pos):[],players.length===count?turn:0,players.length===count?over:false,players.length===count?players.map(p=>p.item):[],localChars);
+    else { if(S && S.n===count){ S.chars=localChars.slice(0,count); } else { newLocalState(); } drawState(S); }
     renderPlayers(); refresh(); prompt0(); return;
   }
   if(job.kind!=="rename") store.set("lmt-my-char",myChar);
@@ -1135,21 +1221,29 @@ rollBtn.addEventListener("click",()=>{
   Snd.resume();
   if(!canRoll()) return;
   if(mode==="online"){
-    pendingRoll=true; refresh(); wsSend({t:"roll"});
+    pendingRoll=true; refresh(); wsSend({t:"roll",plum:plumOn}); plumOn=false;
     setTimeout(()=>{ if(pendingRoll){ pendingRoll=false; refresh(); } },3000);
     return;
   }
   localRoll();
 });
-function localRoll(){ const mv=computeMove(turn); enqueue(async()=>{ await applyMove(mv); refresh(); }); }
+function localRoll(usePlum){
+  if(!S || S.n!==players.length) { S=E.blank(players.length,players.map(p=>p.ch)); S.pos=players.map(p=>p.pos); S.items=players.map(p=>!!p.item); S.turn=turn; }
+  const ev=E.roll(S,turn,usePlum!=null?usePlum:plumOn,n=>Math.floor(Math.random()*n)); plumOn=false;
+  if(ev) enqueue(()=>playEvents(ev));
+}
 let cpuTimer=null;
 function cpuTurn(){
   clearTimeout(cpuTimer);
   if(mode!=="local" || over || busy || !players[turn] || !players[turn].cpu || (dlg && dlg.open)) return;
-  const t=turn; cpuTimer=setTimeout(()=>{ if(mode==="local" && !over && !busy && turn===t && players[t] && players[t].cpu && !(dlg&&dlg.open)) localRoll(); },reduce?150:1200);
+  if(asking) return;
+  const t=turn; cpuTimer=setTimeout(()=>{ if(mode==="local" && !over && !busy && !asking && turn===t && players[t] && players[t].cpu && !(dlg&&dlg.open)) localRoll(S?E.wantsPlum(S,t):false); },reduce?150:1200);
 }
 const musicBtn=document.getElementById("musicBtn"), sfxBtn=document.getElementById("sfxBtn");
-musicBtn.addEventListener("click",()=>{ const on=Snd.toggleMusic(); musicBtn.setAttribute("aria-pressed",on); musicBtn.textContent=on?"♪ Pause the March":"♪ Play the March"; });
+function showMusic(on){ musicBtn.setAttribute("aria-pressed",on); musicBtn.textContent=on?"♪ Pause the March":"♪ Play the March"; }
+musicBtn.addEventListener("click",()=>{ const on=Snd.toggleMusic(); showMusic(on); store.set("lmt-music",on?"on":"off"); });
+// the March starts as the game opens (browsers that hold sound back until a first tap start it then)
+if(store.get("lmt-music","on")!=="off"){ try{ showMusic(Snd.toggleMusic()); }catch(e){} }
 ["touchend","pointerdown","keydown"].forEach(ev=>document.addEventListener(ev,()=>Snd.resume(),{passive:true}));
 sfxBtn.addEventListener("click",()=>{ const on=Snd.toggleSfx(); sfxBtn.setAttribute("aria-pressed",on); sfxBtn.textContent=on?"Sound effects on":"Sound effects off"; });
 document.getElementById("newBtn").addEventListener("click",()=>{
@@ -1158,7 +1252,7 @@ document.getElementById("newBtn").addEventListener("click",()=>{
     if(!over && mySlot!==0){ setNet("Only the player who created the game can restart it before someone wins."); return; }
     wsSend({t:"new"}); return;
   }
-  enqueue(async()=>{ build(count); prompt0(); });
+  enqueue(async()=>{ asking=null; newLocalState(); drawState(S); prompt0(); });
 });
 document.getElementById("countSeg").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b||mode!=="local") return;
@@ -1193,7 +1287,7 @@ if(qp.get("join")){ document.getElementById("codeIn").value=qp.get("join").toUpp
 else if(qp.has("quick")){ try{ history.replaceState(null,"","/play/"); }catch(e){} quickMatch(); }
 else if(qp.has("create")){ try{ history.replaceState(null,"","/play/"); }catch(e){} createGame(); }
 else { const g=loadLocal();
-  if(g && (g.pos.some(v=>v>0) || localNames.slice(0,g.n).some(Boolean))){ setCount(g.n); build(g.n,g.pos,Math.min(g.turn,g.n-1),!!g.over,Array.isArray(g.items)?g.items:[],Array.isArray(g.chars)?g.chars:null); prompt0();
+  if(g && (g.pos.some(v=>v>0) || localNames.slice(0,g.n).some(Boolean))){ setCount(g.n); S=g; localChars=fixChars(g.chars.concat(localChars),4); drawState(S); prompt0();
     const w=players.find(p=>p.pos===100); if(over && w) say(`${nm(w)} reaches the crown on 100 and rules the Land of Sweets! 👑 Press New game for another round.`); }
   else askLocalNames(); }
 })();
