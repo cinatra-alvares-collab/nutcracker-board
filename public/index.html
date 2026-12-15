@@ -90,10 +90,12 @@ h2{font-family:var(--serif); font-style:italic; font-weight:700; color:var(--che
 .steps h3{font-family:var(--serif); font-weight:700; color:var(--crimson); margin:8px 0 6px; font-size:1.3rem}
 .steps p{margin:0; color:#5a2f26}
 .cast{display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); list-style:none; padding:0; margin:0 0 48px}
-.cast li{text-align:center; background:var(--blush); border-radius:999px 999px 24px 24px; padding:22px 12px 16px; border:2px solid var(--pink)}
-.cast img{height:130px; width:auto; max-width:100%; object-fit:contain; filter:drop-shadow(0 4px 4px rgba(60,10,10,.25))}
-.cast b{display:block; font-family:var(--serif); color:var(--crimson); margin-top:8px}
-.cast span{font-size:.95rem; color:#7a4a40; font-style:italic}
+.cast li{display:flex; flex-direction:column; align-items:center; text-align:center; background:var(--blush); border-radius:999px 999px 24px 24px; padding:26px 14px 20px; border:2px solid var(--pink)}
+.cast .pic{height:132px; width:100%; display:flex; align-items:flex-end; justify-content:center}
+.cast img{max-height:100%; max-width:82%; height:auto; width:auto; object-fit:contain; filter:drop-shadow(0 4px 4px rgba(60,10,10,.25))}
+.cast img.wide{max-height:92px}
+.cast b{display:flex; align-items:flex-end; justify-content:center; min-height:2.35em; margin:10px 0 6px; font-family:var(--serif); font-size:1.18rem; line-height:1.15; color:var(--crimson); text-wrap:balance}
+.cast span{display:block; font-size:1rem; line-height:1.3; color:#7a4a40; font-style:italic; text-wrap:balance; max-width:13em}
 .lb{margin:0 0 48px}
 .lbtabs{display:flex; gap:8px; margin:0 0 12px}
 .lbtabs button{font-family:var(--serif); font-weight:700; padding:.4em 1em; border-radius:999px; border:2px solid var(--pink); background:#fff; color:var(--crimson); cursor:pointer}
@@ -148,12 +150,12 @@ footer a{color:var(--gold-2)}
   <h2>The cast</h2>
   <p class="sub">Pick your character. Land on your own picture on the board to win a special item, but watch out: a mouse tail will snatch it.</p>
   <ul class="cast">
-    <li><img src="/chars/nutcracker.png" alt=""><b>The Nutcracker</b><span>Wins a royal red cape on the crown</span></li>
-    <li><img src="/chars/sugar-plum-fairy.png" alt=""><b>Sugar Plum Fairy</b><span>Wins a sparkling tiara</span></li>
-    <li><img src="/chars/toy-drummer.png" alt=""><b>Toy Drummer</b><span>Wins a golden plume</span></li>
-    <li><img src="/chars/swan-princess.png" alt=""><b>Swan Princess</b><span>Wins a royal velvet cape</span></li>
-    <li><img src="/chars/clara.png" alt=""><b>Clara</b><span>Wins her little Nutcracker doll</span></li>
-    <li><img src="/chars/franz.png" alt=""><b>Franz</b><span>Wins a golden sword</span></li>
+    <li><div class="pic"><img src="/chars/nutcracker.png" alt=""></div><b>The Nutcracker</b><span>Wins a royal red cape</span></li>
+    <li><div class="pic"><img src="/chars/sugar-plum-fairy.png" alt=""></div><b>Sugar Plum Fairy</b><span>Wins a sparkling tiara</span></li>
+    <li><div class="pic"><img src="/chars/toy-drummer.png" alt=""></div><b>Toy Drummer</b><span>Wins a golden plume</span></li>
+    <li><div class="pic"><img src="/chars/swan-princess.png" alt="" class="wide"></div><b>Swan Princess</b><span>Wins a royal velvet cape</span></li>
+    <li><div class="pic"><img src="/chars/clara.png" alt=""></div><b>Clara</b><span>Wins her little Nutcracker doll</span></li>
+    <li><div class="pic"><img src="/chars/franz.png" alt=""></div><b>Franz</b><span>Wins a golden sword</span></li>
   </ul>
 
   <h2>🏆 Leaderboard</h2>
