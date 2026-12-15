@@ -454,7 +454,7 @@ body.people-only .namerow .pp,body.people-only #dlgSeg button[data-n="vs"],body.
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
-const BUILD="18";   // must match the server; a page from an older build reloads itself
+const BUILD="19";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -1394,7 +1394,7 @@ function showChoices(){
   choicesEl.innerHTML=`<span class="q">${head}</span>`+h; choicesEl.hidden=false; turnbarEl.classList.add("asking");
   choicesEl.classList.remove("pulse"); void choicesEl.offsetWidth; choicesEl.classList.add("pulse");
   refresh();
-  try{ const r=choicesEl.getBoundingClientRect(); if(r.bottom>innerHeight || r.top<0) choicesEl.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){}
+  const keepInView=()=>{ try{ const bar=document.getElementById("turnbar"), btns=choicesEl.querySelectorAll("button"), tgt=bar && bar.getBoundingClientRect().height<=innerHeight ? bar : (btns.length ? btns[btns.length-1] : choicesEl), r=tgt.getBoundingClientRect(); if(r.bottom>innerHeight+1 || r.top<0) tgt.scrollIntoView({block:"nearest",behavior:"smooth"}); }catch(e){} }; keepInView(); setTimeout(keepInView,350);
   const f=choicesEl.querySelector("button:not([disabled])"); if(f && !watching && !matchMedia("(hover:none)").matches) f.focus({preventScroll:true});
 }
 choicesEl.addEventListener("click",e=>{
