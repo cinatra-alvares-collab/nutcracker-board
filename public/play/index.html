@@ -98,6 +98,7 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 .seg{display:flex; gap:6px; flex-wrap:wrap; align-items:center}
 .seg button{padding:.35em .95em; font-size:1rem; background:#fff; color:var(--cherry); border-color:var(--pink); box-shadow:none}
 .seg button[aria-pressed="true"]{background:#2f7d3f; border-color:#1d5228; color:#fff}
+#countSeg{gap:5px} #countSeg button{padding:.35em .72em} #countSeg button[data-n="vs"]{white-space:nowrap; padding-left:.6em; padding-right:.6em}
 .status{font-size:1.12rem; min-height:2.7em; margin:0; line-height:1.35}
 .status strong{font-family:var(--serif)}
 .players{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px}
@@ -252,6 +253,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
 .namerow .pp button{font:700 .85rem var(--serif); padding:.38em .5em; border-radius:999px; border:2px solid #f3c0ca; background:#fffaf6; color:var(--crimson); cursor:pointer}
 .namerow .pp button[aria-pressed="true"]{background:#2f7d3f; border-color:#1d5228; color:#fff}
 .namerow.cpu input{background:#f3f6ff}
+.namerow .cpuname{display:block; font-family:var(--serif); font-weight:700; color:#2b3f7a; font-size:.95rem; background:#f3f6ff; border:1.5px dashed #9fb0dd; border-radius:12px; padding:.55em .8em}
 .players .cpu{flex:none; font-size:1rem; margin-right:2px}
 #namesDlg{max-height:94dvh; overflow:auto}
 #dlgSeg button[data-n="vs"]{white-space:nowrap; padding-left:.7em; padding-right:.7em}
@@ -343,7 +345,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
       <div class="row" id="countRow">
         <span class="label">Players</span>
         <div class="seg" id="countSeg">
-          <button data-n="1" aria-pressed="false">1</button>
+          <button data-n="vs" aria-pressed="false">Me vs 🤖</button>
           <button data-n="2" aria-pressed="true">2</button>
           <button data-n="3" aria-pressed="false">3</button>
           <button data-n="4" aria-pressed="false">4</button>
@@ -400,7 +402,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
-const BUILD="10";   // must match the server; a page from an older build reloads itself
+const BUILD="11";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -751,9 +753,10 @@ localChars=fixChars(localChars,6);
 if(!Array.isArray(localNames)) localNames=[];
 function namesFor(i){
   if(mode==="online") return cleanName(onlineNames[i]||"");
-  const n=cleanName(localNames[i]||""); if(n) return n;
   if(localCpu[i]){ const k=localCpu.slice(0,count).filter(Boolean).length; return k>1 ? "Computer "+(localCpu.slice(0,i+1).filter(Boolean).length) : "Computer"; }
-  return ""; }
+  const n=cleanName(localNames[i]||""); if(!n) return "";
+  const same=[]; for(let j=0;j<count;j++) if(!localCpu[j] && cleanName(localNames[j]||"").toLowerCase()===n.toLowerCase()) same.push(j);
+  return same.length>1 ? n+" "+(same.indexOf(i)+1) : n; }
 
 /* ---------- state ---------- */
 let mode="local", mySlot=0, code="", vacant=[], isPublic=false, pendingRoll=false;
@@ -825,6 +828,7 @@ function prompt0(){
   if(mode==="online" && !isPublic && liveCount()<2 && players.every(p=>p.pos===0)){ say(`Share the code <strong>${code}</strong> so up to 5 friends can join, or roll to start on your own.`); return; }
   const p=players[turn];
   if(mode==="online" && turn===mySlot) say(`Your turn, ${nm(p)}! Give that die a festive shake.`);
+  else if(mode==="local" && p.cpu) say(`🤖 The computer is rolling for ${the(p)}…`);
   else if(p.pos===0) say(`${who(p)}, roll to tiptoe onto the board.`);
   else say(steady("next",{n:nm(p)},turn+p.pos));
 }
@@ -1234,8 +1238,11 @@ let dlgChars=[0,1,2,3,4,5], dlgCpu=[false,false,false,false,false,false], myChar
 function picker(sel,i){ return `<div class="pick" role="group" aria-label="Choose a character">${COLORS.map((c,k)=>`<button type="button" class="ch" data-row="${i}" data-ch="${k}" aria-pressed="${k===sel}" title="${c.name}"><img src="${c.src}" alt="${c.name}"></button>`).join("")}</div>`; }
 function localRow(i,val){
   const ch=dlgChars[i], c=COLORS[ch], cpu=!!dlgCpu[i];
+  const vs=count===2 && !dlgCpu[0] && dlgCpu[1];
+  const nameBox= cpu ? `<span class="cpuname">🤖 The computer plays ${the(c)}</span>`
+    : `<label>${vs?"You play":"Plays"} ${the(c)}<input data-i="${i}" name="lmt-player-${i}" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="${vs?"Your name":"Name"}" value="${esc(val)}"></label>`;
   return `<div class="namerow pickrow${cpu?" cpu":""}">${picker(ch,i)}
-    <label>${cpu?"The computer plays":"Plays"} ${the(c)}<input data-i="${i}" maxlength="16" autocomplete="off" autocapitalize="words" enterkeyhint="next" placeholder="${cpu?"Computer":"Name"}" value="${esc(val)}"></label>
+    ${nameBox}
     <div class="pp" role="group" aria-label="Who plays"><button type="button" data-row="${i}" data-cpu="0" aria-pressed="${!cpu}">Person</button><button type="button" data-row="${i}" data-cpu="1" aria-pressed="${cpu}">🤖 Computer</button></div></div>`;
 }
 function onlineRow(val,lab,canPick){
@@ -1245,11 +1252,12 @@ function onlineRow(val,lab,canPick){
 function openDlg(){ if(dlg.open){ const f=rowsEl.querySelector("input"); if(f) f.focus(); return; } try{ dlg.showModal(); }catch(e){ dlg.setAttribute("open",""); } const f=rowsEl.querySelector("input"); if(f){ setTimeout(()=>{ f.focus(); f.select(); },60); } }
 function setCount(n){
   count=n; store.set("lmt-count",n);
-  document.querySelectorAll("#countSeg button").forEach(x=>x.setAttribute("aria-pressed",+x.dataset.n===n?"true":"false"));
+  const vs=n===2 && !localCpu[0] && localCpu[1] && !localCpu.slice(2).some(Boolean);
+  document.querySelectorAll("#countSeg button").forEach(x=>x.setAttribute("aria-pressed", x.dataset.n==="vs" ? String(vs) : String(!vs && +x.dataset.n===n)));
 }
 function drawLocalRows(keepTyped){
-  const typed=keepTyped?[...rowsEl.querySelectorAll("input")].map(x=>x.value):[];
-  rowsEl.innerHTML=Array.from({length:count},(_,i)=>localRow(i,typed[i]!=null?typed[i]:(localNames[i]||""))).join("");
+  const typed=[]; if(keepTyped) rowsEl.querySelectorAll("input[data-i]").forEach(x=>typed[+x.dataset.i]=x.value);
+  rowsEl.innerHTML=Array.from({length:count},(_,i)=>localRow(i,typed[i]!=null?typed[i]:(dlgCpu[i]?"":(localNames[i]||"")))).join("");
   const vs=count===2 && !dlgCpu[0] && dlgCpu[1];
   document.querySelectorAll("#dlgSeg button").forEach(x=>x.setAttribute("aria-pressed", x.dataset.n==="vs" ? String(vs) : String(!vs && +x.dataset.n===count)));
 }
@@ -1294,14 +1302,14 @@ rowsEl.addEventListener("keydown",e=>{
   if(k<ins.length-1){ e.preventDefault(); ins[k+1].focus(); }
 });
 dlg.addEventListener("close",()=>{
-  const vals=[...rowsEl.querySelectorAll("input")].map(x=>cleanName(x.value));
+  const vals=[]; rowsEl.querySelectorAll("input[data-i]").forEach(x=>vals[+x.dataset.i]=cleanName(x.value));
   const submitted=dlg.returnValue==="ok"; dlg.returnValue="";
   const job=afterNames; afterNames=null;
   if(!submitted || !job) return;
   if(job==="local"){
-    vals.forEach((v,i)=>localNames[i]=v); store.set("lmt-local-names",localNames);
+    for(let i=0;i<count;i++) localNames[i]= dlgCpu[i] ? "" : (vals[i]||""); store.set("lmt-local-names",localNames);
     const chs=fixChars(dlgChars,6), samePeople=players.length===count && players.every((p,i)=>p.ch===chs[i]);
-    localChars=chs; localCpu=dlgCpu.slice(0,6); store.set("lmt-local-chars",localChars); store.set("lmt-local-cpu",localCpu);
+    localChars=chs; localCpu=dlgCpu.slice(0,6); store.set("lmt-local-chars",localChars); store.set("lmt-local-cpu",localCpu); setCount(count);
     if(samePeople) players.forEach((p,i)=>p.cpu=!!localCpu[i]);
     else { if(S && S.n===count){ S.chars=localChars.slice(0,count); } else { newLocalState(); } drawState(S); }
     renderPlayers(); refresh(); prompt0(); return;
@@ -1356,7 +1364,9 @@ document.getElementById("newBtn").addEventListener("click",()=>{
 });
 document.getElementById("countSeg").addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b||mode!=="local") return;
-  setCount(+b.dataset.n); newGame(); askLocalNames();
+  if(b.dataset.n==="vs"){ localCpu=[false,true,false,false,false,false]; setCount(2); }
+  else { if(+b.dataset.n!==count || (count===2&&localCpu[1]&&!localCpu[0])) localCpu=[false,false,false,false,false,false]; setCount(+b.dataset.n); }
+  store.set("lmt-local-cpu",localCpu); newGame(); askLocalNames();
 });
 document.getElementById("quickBtn").addEventListener("click",()=>quickMatch());
 document.getElementById("hostBtn").addEventListener("click",()=>createGame());
