@@ -7,13 +7,15 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { WebSocketServer } = require("ws");
+const E = require("./public/engine.js");   // the rules, shared with the page
 
 const PORT = process.env.PORT || 10000;
 const PUBLIC = path.join(__dirname, "public");
 
 /* ---------------- board rules ---------------- */
-const JUMP = { 3: 24, 40: 59, 46: 65, 68: 89, 81: 62, 99: 19, 74: 53, 31: 6 };
 const MAX_PLAYERS = 4;
+const CHARACTERS = 6;
+const ANSWER_MS = 25000;    // how long a player has to make a choice before a sensible one is made for them
 const QUICK_MAX = 2;
 
 /* ---------------- static files ---------------- */
@@ -72,7 +74,7 @@ function cleanName(t) {
 function makeRoom(isPublic) {
   const room = {
     code: newCode(), public: isPublic, max: isPublic ? QUICK_MAX : MAX_PLAYERS,
-    seats: [], pos: [], items: [], turn: 0, over: false, started: false, lastActive: Date.now(),
+    seats: [], S: E.blank(0, []), started: false, lastActive: Date.now(),
   };
   rooms.set(room.code, room);
   return room;
@@ -86,7 +88,8 @@ function nextSlot(room, s) {
 function snapshot(room) {
   return {
     t: "sync", code: room.code, public: room.public, n: room.seats.length,
-    pos: room.pos.slice(), items: room.pos.map((_, i) => !!room.items[i]), turn: room.turn, over: room.over,
+    pos: room.S.pos.slice(), items: room.S.items.slice(), plums: room.S.plums.slice(), slipper: room.S.slipper.slice(),
+    ride: room.S.ride.slice(), ask: room.S.ask, turn: room.S.turn, over: room.S.over,
     vacant: room.seats.map((s, i) => (s.ws ? -1 : i)).filter(i => i >= 0),
     names: room.seats.map(s => s.name || ""),
     chars: room.seats.map(s => s.char),
@@ -103,10 +106,10 @@ function seat(room, ws, token, name, pref) {
     i = room.seats.length;
     // a newcomer plays the character they picked, if nobody in the game has it yet
     const taken = room.seats.map(x => x.char);
-    let ch = Number.isInteger(pref) && pref >= 0 && pref < 4 && !taken.includes(pref) ? pref : -1;
-    if (ch < 0) ch = [0, 1, 2, 3].find(c => !taken.includes(c));
+    let ch = Number.isInteger(pref) && pref >= 0 && pref < CHARACTERS && !taken.includes(pref) ? pref : -1;
+    if (ch < 0) ch = [...Array(CHARACTERS).keys()].find(c => !taken.includes(c));
     room.seats.push({ token: null, ws: null, name: "", char: ch });
-    room.pos.push(0); room.items.push(false);
+    E.addPlayer(room.S, ch);
   }
   if (i < 0) return -1;
   const s = room.seats[i];
@@ -117,7 +120,7 @@ function seat(room, ws, token, name, pref) {
   if (nm) s.name = nm;
   ws.room = room; ws.slot = i;
   room.lastActive = Date.now();
-  if (!connected(room, room.turn)) room.turn = i;
+  if (!connected(room, room.S.turn) && !room.S.ask) room.S.turn = i;
   send(ws, { t: "welcome", code: room.code, slot: i, token: s.token, public: room.public });
   broadcast(room, snapshot(room));
   broadcast(room, { t: "note", text: "join", slot: i });
@@ -131,18 +134,16 @@ function unseat(ws, immediate) {
   const s = room.seats[ws.slot];
   if (s && s.ws === ws) {
     s.ws = null;
-    const slot = ws.slot;
-    if (room.turn === slot && !room.over) {
-      if (immediate) room.turn = nextSlot(room, slot);
-      else {
-        clearTimeout(s.graceTimer);
-        s.graceTimer = setTimeout(() => {
-          if (!s.ws && room.turn === slot && !room.over && rooms.get(room.code) === room) {
-            room.turn = nextSlot(room, slot);
-            broadcast(room, snapshot(room));
-          }
-        }, GRACE_MS);
-      }
+    const slot = ws.slot, S = room.S;
+    const stuck = () => !S.over && ((S.ask && S.ask.slot === slot) || (!S.ask && S.turn === slot));
+    if (stuck()) {
+      const go = () => {
+        if (s.ws || !stuck() || rooms.get(room.code) !== room) return;
+        if (S.ask && S.ask.slot === slot) autoAnswer(room);
+        else { S.turn = E.nextSlot(S, slot, i => connected(room, i)); broadcast(room, snapshot(room)); }
+      };
+      clearTimeout(s.graceTimer);
+      if (immediate) go(); else s.graceTimer = setTimeout(go, GRACE_MS);
     }
     room.lastActive = Date.now();
     broadcast(room, snapshot(room));
@@ -151,62 +152,54 @@ function unseat(ws, immediate) {
   ws.room = null;
 }
 
-/* items and Drosselmeyer's midnight magic (the same rules run in the page for one-phone games) */
-const HOME = [[54], [52, 69], [36, 45], [14]];   // where each character (or, for the Nutcracker, his crown) appears on the board
-const CLOCK = 22;                               // Drosselmeyer's clock: landing here strikes midnight
-function extras(pos, items, slot, kind, rnd, chars) {
-  const r = { gains: [], lose: false, magic: null };
-  if (kind === "tail" && items[slot]) { items[slot] = false; r.lose = true; }
-  if (pos[slot] === CLOCK) {
-    const others = pos.map((p, i) => i).filter(i => i !== slot && pos[i] > 0 && pos[i] < 100);
-    if (others.length && rnd(2) === 0) {
-      const o = others[rnd(others.length)], a = pos[slot], b = pos[o];
-      pos[slot] = b; pos[o] = a;
-      r.magic = { kind: "swap", with: o, moves: [{ slot, from: a, to: b }, { slot: o, from: b, to: a }] };
-    } else {
-      const moves = [];
-      pos.forEach((p, i) => { if (p > 0 && p < 99) { const to = Math.min(99, p + 2); moves.push({ slot: i, from: p, to }); pos[i] = to; } });
-      r.magic = { kind: "grow", moves };
-    }
+/* turns: every roll and every choice goes through the shared rules */
+const rnd = n => crypto.randomInt(n);
+function play(room, events) {
+  if (!events) return;
+  room.started = true; room.lastActive = Date.now();
+  broadcast(room, { t: "ev", events });
+  clearTimeout(room.askTimer);
+  const S = room.S;
+  if (S.ask) {                                   // someone has a choice to make: give them time, then choose for them
+    const who = S.ask.slot, wait = connected(room, who) ? ANSWER_MS : 4000;
+    room.askTimer = setTimeout(() => { if (S.ask && S.ask.slot === who) autoAnswer(room); }, wait);
   }
-  const check = new Set([slot, ...(r.magic ? r.magic.moves.map(x => x.slot) : [])]);
-  check.forEach(i => { if (!items[i] && (HOME[chars[i]] || []).includes(pos[i])) { items[i] = true; r.gains.push(i); } });
-  return r;
 }
-function roll(ws) {
+function autoAnswer(room) {
+  const S = room.S; if (!S.ask) return;
+  const slot = S.ask.slot;
+  play(room, E.answer(S, slot, E.auto(S), rnd, i => connected(room, i)));
+}
+function roll(ws, m) {
   const room = ws.room; if (!room) return;
-  const slot = ws.slot;
-  if (room.over || room.turn !== slot) return;
+  const S = room.S, slot = ws.slot;
+  if (S.over || S.ask || S.turn !== slot) return;
   const now = Date.now();
   if (room.busyUntil && now < room.busyUntil) return;       // ignore double taps
   if (room.public && !room.started && room.seats.filter(s => s.ws).length < 2) return; // wait for an opponent
-  const v = 1 + crypto.randomInt(6), from = room.pos[slot], target = from + v;
-  let to = target, dest = target, kind = "walk";
-  if (target > 100) { to = from; dest = from; kind = "bump"; }
-  else if (JUMP[target]) { dest = JUMP[target]; kind = dest > target ? "ladder" : "tail"; }
-  const win = dest === 100;
-  room.pos[slot] = dest; room.started = true;
-  if (win) room.over = true;
-  while (room.items.length < room.pos.length) room.items.push(false);
-  const ex = win ? { gains: [], lose: false, magic: null } : extras(room.pos, room.items, slot, kind, n => crypto.randomInt(n), room.seats.map(x => x.char));
-  const again = !win && v === 6;                              // a six earns another roll
-  room.turn = (win || again) ? slot : nextSlot(room, slot);
-  room.busyUntil = now + (ex.magic ? 4200 : 400);
-  room.lastActive = now;
-  broadcast(room, { t: "move", slot, v, from, to, dest, kind, win, again, next: room.turn, gains: ex.gains, lose: ex.lose, magic: ex.magic });
+  room.busyUntil = now + 400;
+  play(room, E.roll(S, slot, !!(m && m.plum), rnd, i => connected(room, i)));
+}
+function answer(ws, m) {
+  const room = ws.room; if (!room) return;
+  const S = room.S; if (!S.ask || S.ask.slot !== ws.slot) return;
+  let c = m.choice;
+  if (!(typeof c === "string" && c.length < 12) && !Number.isInteger(c)) return;
+  play(room, E.answer(S, ws.slot, c, rnd, i => connected(room, i)));
 }
 function restart(ws) {
   const room = ws.room; if (!room) return;
-  if (!room.over && ws.slot !== 0) return;                    // only the creator can restart mid-game
-  room.pos = room.pos.map(() => 0); room.items = room.pos.map(() => false); room.over = false; room.started = false; room.busyUntil = 0;
-  room.turn = connected(room, 0) ? 0 : nextSlot(room, 0);
+  if (!room.S.over && ws.slot !== 0) return;                  // only the creator can restart mid-game
+  clearTimeout(room.askTimer);
+  E.restart(room.S); room.started = false; room.busyUntil = 0;
+  room.S.turn = connected(room, 0) ? 0 : E.nextSlot(room.S, 0, i => connected(room, i));
   broadcast(room, snapshot(room));
   broadcast(room, { t: "note", text: "restart", slot: ws.slot });
 }
 function quick(ws, name, pref) {
   // Pair with someone already waiting, otherwise open a public room and wait.
   for (const room of rooms.values()) {
-    if (!room.public || room.over) continue;
+    if (!room.public || room.S.over) continue;
     const live = room.seats.filter(s => s.ws).length;
     if (live === 1 && room.seats.length < room.max && !room.started) return seat(room, ws, null, name, pref);
   }
@@ -241,7 +234,8 @@ wss.on("connection", ws => {
         const s = room.seats[ws.slot]; if (!s || s.ws !== ws) break;
         s.name = cleanName(m.name); broadcast(room, snapshot(room)); break;
       }
-      case "roll": roll(ws); break;
+      case "roll": roll(ws, m); break;
+      case "answer": answer(ws, m); break;
       case "new": restart(ws); break;
       case "leave": unseat(ws, true); break;
       case "ping": send(ws, { t: "pong" }); break;
