@@ -94,6 +94,15 @@ h2{font-family:var(--serif); font-style:italic; font-weight:700; color:var(--che
 .cast img{height:130px; width:auto; max-width:100%; object-fit:contain; filter:drop-shadow(0 4px 4px rgba(60,10,10,.25))}
 .cast b{display:block; font-family:var(--serif); color:var(--crimson); margin-top:8px}
 .cast span{font-size:.95rem; color:#7a4a40; font-style:italic}
+.lb{margin:0 0 48px}
+.lbtabs{display:flex; gap:8px; margin:0 0 12px}
+.lbtabs button{font-family:var(--serif); font-weight:700; padding:.4em 1em; border-radius:999px; border:2px solid var(--pink); background:#fff; color:var(--crimson); cursor:pointer}
+.lbtabs button[aria-pressed="true"]{background:#2f7d3f; border-color:#1d5228; color:#fff}
+.lbt{width:100%; border-collapse:collapse; background:#fff; border-radius:18px; overflow:hidden; border:2px solid var(--pink)}
+.lbt th{font-family:var(--serif); color:var(--crimson); text-align:left; padding:.6em .7em; background:var(--blush)}
+.lbt td{padding:.55em .7em; border-top:1px solid #f6dbe1}
+.lbt td:nth-child(n+3), .lbt th:nth-child(n+3){text-align:center}
+.lbempty{background:var(--blush); border:2px solid var(--pink); border-radius:18px; padding:1em; text-align:center; margin:0}
 .again{text-align:center; margin:0 0 10px}
 .again .btn{display:inline-flex}
 footer{background:var(--pine); color:#cbbfa8; text-align:center; padding:26px 16px calc(26px + env(safe-area-inset-bottom,0px)); font-size:1rem}
@@ -104,7 +113,7 @@ footer a{color:var(--gold-2)}
 <header class="hero">
   <div class="hero-in">
     <div>
-      <p class="kicker">A board game for 1 to 4 players</p>
+      <p class="kicker">A board game for 1 to 6 players</p>
       <h1><em>The Nutcracker</em>Ladders &amp; Mouse Tails</h1>
       <p class="lede">Climb the ribbon-tied ladders, dodge the Mouse King’s tail, and dance your way to the crown on square 100, with Tchaikovsky’s March playing along.</p>
       <div class="ctas">
@@ -147,6 +156,11 @@ footer a{color:var(--gold-2)}
     <li><img src="/chars/franz.png" alt=""><b>Franz</b><span>Wins a golden sword</span></li>
   </ul>
 
+  <h2>🏆 Leaderboard</h2>
+  <p class="sub">Every finished game counts: online, on one device, or against the computer.</p>
+  <div class="lbtabs" id="lbTabs"><button type="button" data-p="today" aria-pressed="true">Today</button><button type="button" data-p="3days" aria-pressed="false">Last 3 days</button></div>
+  <div id="board" class="lb"><p class="lbempty">Loading…</p></div>
+
   <p class="again"><a class="btn" href="/play/?quick">Find an opponent</a></p>
 </main>
 
@@ -166,6 +180,19 @@ footer a{color:var(--gold-2)}
     }catch(e){}
   }
   stats(); setInterval(stats,20000);
+  const esc=t=>String(t).replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  let period="today";
+  function loadBoard(){
+    document.querySelectorAll("#lbTabs button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.p===period)));
+    fetch(`/api/leaderboard?period=${period}&tz=${new Date().getTimezoneOffset()}`,{cache:"no-store"}).then(r=>r.json()).then(d=>{
+      const b=document.getElementById("board");
+      if(!d.players||!d.players.length){ b.innerHTML=`<p class="lbempty">${period==="today"?"No winners yet today.":"No winners in the last 3 days."} Be the first!</p>`; return; }
+      b.innerHTML='<table class="lbt"><thead><tr><th></th><th>Player</th><th>Wins</th><th>Games</th><th title="Special items won">✨</th><th title="Fewest rolls to win">Best</th></tr></thead><tbody>'+
+        d.players.slice(0,10).map((r,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||i+1}</td><td>${esc(r.name)}</td><td>${r.wins}</td><td>${r.games}</td><td>${r.items}</td><td>${r.best??"–"}</td></tr>`).join("")+'</tbody></table>';
+    }).catch(()=>{ document.getElementById("board").innerHTML='<p class="lbempty">The leaderboard couldn’t load just now.</p>'; });
+  }
+  document.getElementById("lbTabs").addEventListener("click",e=>{ const x=e.target.closest("button"); if(!x) return; period=x.dataset.p; loadBoard(); });
+  loadBoard();
 })();
 </script>
 </body>
