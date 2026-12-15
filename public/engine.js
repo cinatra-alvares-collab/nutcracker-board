@@ -3,7 +3,15 @@
    for the page to animate. When a player has a decision to make, state.ask is set and the game waits. */
 (function (root) {
   "use strict";
-  const JUMP = { 3: 24, 40: 59, 46: 65, 68: 89, 81: 62, 99: 19, 74: 53, 31: 6 };
+  // the castle's enchanted staircases: every visit swings the ladders and tails to the next layout
+  const LAYOUTS = [
+    { 3: 24, 40: 59, 46: 65, 68: 89, 81: 62, 99: 19, 74: 53, 31: 6 },
+    { 3: 23, 40: 60, 46: 66, 68: 88, 81: 61, 99: 20, 74: 54, 31: 15 },
+    { 4: 24, 39: 59, 45: 65, 68: 89, 81: 63, 99: 21, 74: 52, 31: 5 },
+    { 3: 37, 40: 60, 45: 65, 68: 88, 81: 59, 99: 20, 74: 55, 31: 15 }];
+  const JUMP = LAYOUTS[0];
+  const CASTLE = [33, 34, 47];
+  const jumps = S => LAYOUTS[(S && S.layout) | 0] || JUMP;
   // where each character appears on the board: Nutcracker (his crown), Sugar Plum Fairy, Toy Drummer, Swan Princess, Clara (her slipper), Fritz (the toy drums)
   const HOME = [[54], [52, 69], [36, 45], [14], [12], [28, 98]];
   const CLOCK = 22, SLIPPER = 12;
@@ -14,7 +22,7 @@
 
   function blank(n, chars) {
     return { n, chars: chars.slice(0, n), pos: Array(n).fill(0), items: Array(n).fill(false), plums: Array(n).fill(0),
-             slipper: Array(n).fill(false), ride: Array(n).fill(-1), cool: Array(n).fill(false), frozen: Array(n).fill(""), turn: 0, over: false, ask: null, lastV: 0, skipPiggy: false };
+             slipper: Array(n).fill(false), ride: Array(n).fill(-1), cool: Array(n).fill(false), frozen: Array(n).fill(""), layout: 0, turn: 0, over: false, ask: null, lastV: 0, skipPiggy: false };
   }
   function addPlayer(S, ch) { fix(S); S.n++; S.chars.push(ch); S.pos.push(0); S.items.push(false); S.plums.push(0); S.slipper.push(false); S.ride.push(-1); S.cool.push(false); S.frozen.push(""); }
   function restart(S) { const t = blank(S.n, S.chars); Object.assign(S, t); }
@@ -105,7 +113,7 @@
     const from = S.pos[slot], target = from + v, riders = ridersOf(S, slot);
     let to = target, dest = target, kind = "walk";
     if (target > 100) { to = from; dest = from; kind = "bump"; }
-    else if (JUMP[target]) { dest = JUMP[target]; kind = dest > target ? "ladder" : "tail"; }
+    else if (jumps(S)[target]) { dest = jumps(S)[target]; kind = dest > target ? "ladder" : "tail"; }
     S.lastV = v;
     const base = { e: "move", slot, v, from, to, riders, plum: !!(extra && extra.plum) };
     if (kind === "tail" && S.slipper[slot]) {           // Clara's slipper: wait at the tail and let the player choose
@@ -145,6 +153,7 @@
       if (TRUMPETS.includes(p)) { const os = live2.filter(i => S.pos[i] !== p); if (os.length) return ev.concat(ask(S, slot, "fanfare", { others: os })); }
       if (p === COCOA) return ev.concat(ask(S, slot, "cocoa", {}));
       if (GLOBE.includes(p)) { ev.push(...shake(S, slot, rnd)); if (S.over) return ev; }
+      if (CASTLE.includes(p)) { const from = S.layout | 0; S.layout = (from + 1) % LAYOUTS.length; ev.push({ e: "swing", slot, from, layout: S.layout }); }
     }
     return ev.concat(piggyCheck(S, slot, live));
   }
@@ -174,8 +183,8 @@
   // move someone who isn't taking the turn (a present, the rocking horse, a fanfare, the snow globe)
   function place(S, i, target) {
     const from = S.pos[i]; let mid = target, dest = target, kind = "go";
-    if (JUMP[mid]) {
-      dest = JUMP[mid]; kind = dest > mid ? "ladder" : "tail";
+    if (jumps(S)[mid]) {
+      dest = jumps(S)[mid]; kind = dest > mid ? "ladder" : "tail";
       if (kind === "tail" && S.slipper[i]) { S.slipper[i] = false; dest = mid; kind = "saved"; }   // Clara's slipper saves the day
     }
     S.pos[i] = dest;
@@ -234,10 +243,10 @@
   }
 
   // ---- what the computer (and a player who has stepped away) chooses ----
-  function landing(p, v) { const t = p + v; if (t > 100) return p; return JUMP[t] || t; }
+  function landing(p, v, S) { const t = p + v; if (t > 100) return p; return jumps(S)[t] || t; }
   function auto(S) {
     const a = S.ask; if (!a) return null; const me = a.slot, o = a.opts;
-    if (a.q === "pick") { const x = landing(S.pos[me], o.dice[0]), y = landing(S.pos[me], o.dice[1]); return y > x ? 1 : 0; }
+    if (a.q === "pick") { const x = landing(S.pos[me], o.dice[0], S), y = landing(S.pos[me], o.dice[1], S); return y > x ? 1 : 0; }
     if (a.q === "shield") return o.at - o.dest >= 6 ? "throw" : "slide";
     if (a.q === "midnight") {
       const best = o.others.reduce((b, i) => S.pos[i] > S.pos[b] ? i : b, o.others[0]);
@@ -247,7 +256,7 @@
     if (a.q === "freeze") return o.others.reduce((b, i) => S.pos[i] > S.pos[b] ? i : b, o.others[0]);
     if (a.q === "rock") {               // push whoever is furthest ahead to the worse of their two squares
       const L = o.others.reduce((b, i) => S.pos[i] > S.pos[b] ? i : b, o.others[0]), p = S.pos[L];
-      const fwd = p + 2 <= 100 ? landing(p, 2) : 999, bk = Math.max(0, p - 2), back = JUMP[bk] || bk;
+      const fwd = p + 2 <= 100 ? landing(p, 2, S) : 999, bk = Math.max(0, p - 2), back = jumps(S)[bk] || bk;
       return (fwd < back ? "f" : "b") + L;
     }
     if (a.q === "fanfare") { const L = o.others.reduce((b, i) => S.pos[i] > S.pos[b] ? i : b, o.others[0]); return S.pos[L] > S.pos[me] ? L : "none"; }
@@ -260,6 +269,6 @@
   }
   function wantsPlum(S, slot) { return S.plums[slot] >= PLUMCOST; }
 
-  const E = { JUMP, HOME, CLOCK, SLIPPER, PLUMS, PRESENTS, SNOW, HORSE, TRUMPETS, COCOA, GLOBE, below, MAXPLUMS, PLUMCOST, blank, addPlayer, restart, fix, roll, answer, auto, wantsPlum, nextSlot, landing };
+  const E = { JUMP, LAYOUTS, CASTLE, jumps, HOME, CLOCK, SLIPPER, PLUMS, PRESENTS, SNOW, HORSE, TRUMPETS, COCOA, GLOBE, below, MAXPLUMS, PLUMCOST, blank, addPlayer, restart, fix, roll, answer, auto, wantsPlum, nextSlot, landing };
   if (typeof module !== "undefined" && module.exports) module.exports = E; else root.LMT = E;
 })(this);
