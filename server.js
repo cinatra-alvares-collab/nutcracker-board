@@ -15,7 +15,8 @@ const PUBLIC = path.join(__dirname, "public");
 /* ---------------- board rules ---------------- */
 const MAX_PLAYERS = 6;
 const CHARACTERS = 6;
-const ANSWER_MS = 25000;    // how long a player has to make a choice before a sensible one is made for them
+const ANSWER_MS = 25000;
+const BUILD = "8";         // bump with every release; pages from an older build reload themselves    // how long a player has to make a choice before a sensible one is made for them
 const QUICK_MAX = 2;
 
 
@@ -201,7 +202,7 @@ function seat(room, ws, token, name, pref) {
   ws.room = room; ws.slot = i;
   room.lastActive = Date.now();
   if (!connected(room, room.S.turn) && !room.S.ask) room.S.turn = i;
-  send(ws, { t: "welcome", code: room.code, slot: i, token: s.token, public: room.public });
+  send(ws, { t: "welcome", code: room.code, slot: i, token: s.token, public: room.public, build: BUILD });
   broadcast(room, snapshot(room));
   broadcast(room, { t: "note", text: "join", slot: i });
   return i;
