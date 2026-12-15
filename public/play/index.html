@@ -200,7 +200,7 @@ button.ghost{background:var(--cream); color:var(--cherry); box-shadow:0 4px 0 va
 .wincard .crown{position:relative; font-size:2.2rem; line-height:1; margin-bottom:-6px}
 .wincard h2{position:relative; margin:8px 0 4px; font-family:var(--serif); font-weight:900; font-size:clamp(1.9rem,6vw,2.5rem); color:var(--cherry); line-height:1.05}
 .wincard p{position:relative; margin:0 0 16px; color:#6a3a30; font-size:1.1rem}
-.wincard .row{justify-content:center}
+.wincard .row{justify-content:center; flex-wrap:wrap; gap:10px}
 @media (prefers-reduced-motion:reduce){ .pop,.spark,.wincard,.wincard img,.wincard .rays,#tokens .winner .bob{animation:none} }
 .sound{display:grid; gap:6px}
 .sound-seg{display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:stretch}
@@ -376,7 +376,7 @@ dialog.names .go{justify-self:stretch; font-size:1.15rem}
     <img id="winImg" src="" alt="">
     <h2 id="winTitle"></h2>
     <p id="winSub"></p>
-    <div class="row"><button id="againBtn">Play again</button><button class="ghost" id="winClose">See the board</button></div>
+    <div class="row"><button id="againBtn">Play again</button><button class="ghost" id="winClose" type="button">Back</button><button class="ghost" id="winLb" type="button">🏆 See leaderboard</button></div>
   </div>
 </div>
 <dialog class="names lb" id="lbDlg" aria-labelledby="lbTitle">
@@ -1035,7 +1035,8 @@ function celebrate(p){
   winWrap.hidden=false;
   setTimeout(()=>{ try{ document.getElementById("againBtn").focus({preventScroll:true}); }catch(e){} },700);
 }
-document.getElementById("winClose").addEventListener("click",()=>{ winWrap.hidden=true; });
+document.getElementById("winClose").addEventListener("click",()=>{ winWrap.hidden=true; });   // back to the board
+document.getElementById("winLb").addEventListener("click",()=>{ winWrap.hidden=true; document.getElementById("lbBtn").click(); });
 document.getElementById("againBtn").addEventListener("click",()=>{ winWrap.hidden=true; document.getElementById("newBtn").click(); });
 winWrap.addEventListener("click",e=>{ if(e.target===winWrap) winWrap.hidden=true; });
 
