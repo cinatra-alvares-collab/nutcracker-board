@@ -1,7 +1,7 @@
 {
   "name": "nutcracker-ladders",
   "version": "1.0.0",
-  "description": "The Nutcracker: Ladders & Mouse Tails, an online board game for 1 to 4 players",
+  "description": "The Nutcracker: Ladders & Mouse Tails, an online board game for 1 to 6 players",
   "main": "server.js",
   "private": true,
   "scripts": {
@@ -11,6 +11,7 @@
     "node": ">=18"
   },
   "dependencies": {
+    "pg": "^8.13.1",
     "ws": "^8.18.0"
   }
 }

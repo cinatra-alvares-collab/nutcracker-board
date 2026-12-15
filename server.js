@@ -13,10 +13,63 @@ const PORT = process.env.PORT || 10000;
 const PUBLIC = path.join(__dirname, "public");
 
 /* ---------------- board rules ---------------- */
-const MAX_PLAYERS = 4;
+const MAX_PLAYERS = 6;
 const CHARACTERS = 6;
 const ANSWER_MS = 25000;    // how long a player has to make a choice before a sensible one is made for them
 const QUICK_MAX = 2;
+
+
+/* ---------------- leaderboard ----------------
+   Every finished game (online, on one device, or against the computer) over the last three days.
+   Kept in Postgres when DATABASE_URL is set; otherwise in a file, which a free Render server
+   loses whenever it goes to sleep. */
+const WINDOW_MS = 3 * 24 * 3600 * 1000;
+const Board = (() => {
+  let rows = [];                                     // {t, name, win, items, rolls}
+  const FILE = path.join(__dirname, "data", "results.json");
+  let db = null;
+  async function init() {
+    if (process.env.DATABASE_URL) {
+      try {
+        const { Pool } = require("pg");
+        db = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 3 });
+        await db.query(`create table if not exists results (t bigint not null, k text not null, name text not null,
+          win boolean not null, items int not null default 0, rolls int not null default 0)`);
+        await db.query("create index if not exists results_t on results (t)");
+        console.log("leaderboard: postgres"); return;
+      } catch (e) { console.error("leaderboard: database unavailable, using a file", e.message); db = null; }
+    }
+    try { rows = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch (e) { rows = []; }
+  }
+  let saveTimer = null;
+  function saveFile() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { try { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(rows)); } catch (e) {} }, 500);
+  }
+  async function record(results) {                 // [{name, win, items, rolls}]
+    const t = Date.now();
+    for (const r of results) {
+      if (db) await db.query("insert into results (t,k,name,win,items,rolls) values ($1,$2,$3,$4,$5,$6)",
+        [t, r.name.toLowerCase(), r.name, !!r.win, r.items | 0, r.rolls | 0]).catch(e => console.error("leaderboard", e.message));
+      else rows.push({ t, name: r.name, win: !!r.win, items: r.items | 0, rolls: r.rolls | 0 });
+    }
+    if (!db) { rows = rows.filter(r => r.t >= t - WINDOW_MS); saveFile(); }
+  }
+  async function top(n = 20, since = Date.now() - WINDOW_MS) {
+    let list = db ? (await db.query("select name,win,items,rolls,t from results where t >= $1 order by t", [since])).rows : rows.filter(r => r.t >= since);
+    const agg = new Map();
+    for (const r of list) {
+      const k = r.name.toLowerCase(), o = agg.get(k) || { name: r.name, wins: 0, games: 0, items: 0, best: null };
+      o.name = r.name; o.games++; o.items += r.items;
+      if (r.win) { o.wins++; o.best = o.best == null ? r.rolls : Math.min(o.best, r.rolls); }
+      agg.set(k, o);
+    }
+    const players = [...agg.values()].sort((a, b) => b.wins - a.wins || a.games - b.games || b.items - a.items).slice(0, n);
+    return { players, since, lasting: !!db };
+  }
+  return { init, record, top };
+})();
+Board.init();
 
 /* ---------------- static files ---------------- */
 const TYPES = {
@@ -25,6 +78,23 @@ const TYPES = {
   ".svg": "image/svg+xml", ".ico": "image/x-icon", ".json": "application/json",
   ".webmanifest": "application/manifest+json", ".txt": "text/plain; charset=utf-8",
 };
+const lastPost = new Map();
+function postResult(req, res) {
+  const ip = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const now = Date.now();
+  if (now - (lastPost.get(ip) || 0) < 15000) { res.writeHead(429); return res.end(); }
+  let body = "";
+  req.on("data", c => { body += c; if (body.length > 4000) req.destroy(); });
+  req.on("end", () => {
+    try {
+      const d = JSON.parse(body), list = Array.isArray(d.players) ? d.players.slice(0, 4) : [];
+      const clean = list.map(r => ({ name: cleanName(r.name), win: !!r.win, items: Math.max(0, Math.min(6, r.items | 0)), rolls: Math.max(1, Math.min(500, r.rolls | 0)) }))
+                        .filter(r => r.name && r.name.toLowerCase() !== "computer" && !/^computer \d$/i.test(r.name));
+      if (clean.length && clean.filter(r => r.win).length <= 1) { lastPost.set(ip, now); Board.record(clean); }
+      res.writeHead(204); res.end();
+    } catch (e) { res.writeHead(400); res.end(); }
+  });
+}
 function serve(req, res) {
   const url = new URL(req.url, "http://x");
   let p = decodeURIComponent(url.pathname);
@@ -33,6 +103,16 @@ function serve(req, res) {
     res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
     return res.end(JSON.stringify(stats()));
   }
+  if (p === "/api/leaderboard") {
+    // ?period=today&tz=<minutes behind UTC, as the browser reports it>  or  period=3days
+    const tz = Math.max(-840, Math.min(840, parseInt(url.searchParams.get("tz") || "0", 10) || 0));
+    const now = Date.now(), local = now - tz * 60000, dayStart = local - (local % 86400000) + tz * 60000;
+    const since = url.searchParams.get("period") === "today" ? dayStart : now - WINDOW_MS;
+    Board.top(20, since).then(d => { res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); res.end(JSON.stringify(d)); })
+      .catch(() => { res.writeHead(500); res.end("{}"); });
+    return;
+  }
+  if (p === "/api/result" && req.method === "POST") return postResult(req, res);
   if (p === "/play") p = "/play/";
   if (p.endsWith("/")) p += "index.html";
   const file = path.normalize(path.join(PUBLIC, p));
@@ -157,6 +237,13 @@ const rnd = n => crypto.randomInt(n);
 function play(room, events) {
   if (!events) return;
   room.started = true; room.lastActive = Date.now();
+  const T = room.tally || (room.tally = { rolls: [], items: [] });
+  for (const e of events) {
+    if (e.e === "move" && !e.plum) T.rolls[e.slot] = (T.rolls[e.slot] || 0) + 1;
+    if (e.e === "dice") T.rolls[e.slot] = (T.rolls[e.slot] || 0) + 1;
+    if (e.e === "gain" && e.what === "item") T.items[e.slot] = (T.items[e.slot] || 0) + 1;
+    if (e.e === "turn" && e.win) finishGame(room, e.slot);
+  }
   broadcast(room, { t: "ev", events });
   clearTimeout(room.askTimer);
   const S = room.S;
@@ -164,6 +251,24 @@ function play(room, events) {
     const who = S.ask.slot, wait = connected(room, who) ? ANSWER_MS : 4000;
     room.askTimer = setTimeout(() => { if (S.ask && S.ask.slot === who) autoAnswer(room); }, wait);
   }
+}
+function finishGame(room, winner) {
+  const T = room.tally || { rolls: [], items: [] };
+  const people = room.seats.map((s, i) => ({ s, i })).filter(x => x.s.name && (T.rolls[x.i] || 0) > 0);
+  if (people.length)
+    Board.record(people.map(({ s, i }) => ({ name: s.name, win: i === winner, items: T.items[i] || 0, rolls: T.rolls[i] || 0 })));
+  room.tally = null;
+}
+function nudge(ws) {
+  const room = ws.room; if (!room) return;
+  const S = room.S; if (S.over) return;
+  const target = S.ask ? S.ask.slot : S.turn;
+  if (target === ws.slot || !connected(room, target)) return;
+  const now = Date.now(); room.nudged = room.nudged || {};
+  if (now - (room.nudged[ws.slot] || 0) < 15000) return send(ws, { t: "nudged", ok: false });
+  room.nudged[ws.slot] = now;
+  send(room.seats[target].ws, { t: "nudge", from: ws.slot });
+  send(ws, { t: "nudged", ok: true, to: target });
 }
 function autoAnswer(room) {
   const S = room.S; if (!S.ask) return;
@@ -191,7 +296,7 @@ function restart(ws) {
   const room = ws.room; if (!room) return;
   if (!room.S.over && ws.slot !== 0) return;                  // only the creator can restart mid-game
   clearTimeout(room.askTimer);
-  E.restart(room.S); room.started = false; room.busyUntil = 0;
+  E.restart(room.S); room.started = false; room.busyUntil = 0; room.tally = null;
   room.S.turn = connected(room, 0) ? 0 : E.nextSlot(room.S, 0, i => connected(room, i));
   broadcast(room, snapshot(room));
   broadcast(room, { t: "note", text: "restart", slot: ws.slot });
@@ -236,6 +341,7 @@ wss.on("connection", ws => {
       }
       case "roll": roll(ws, m); break;
       case "answer": answer(ws, m); break;
+      case "nudge": nudge(ws); break;
       case "new": restart(ws); break;
       case "leave": unseat(ws, true); break;
       case "ping": send(ws, { t: "pong" }); break;
