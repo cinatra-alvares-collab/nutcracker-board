@@ -45,13 +45,19 @@
     if (usePlum && S.plums[slot] >= PLUMCOST) {
       S.plums[slot] -= PLUMCOST;
       const dice = [1 + rnd(6), 1 + rnd(6)];
-      ev.push({ e: "dice", slot, dice });
+      ev.push({ e: "dice", slot, dice, plums: S.plums[slot] });
       return ev.concat(ask(S, slot, "pick", { dice }));
     }
     return ev.concat(moveBy(S, slot, 1 + rnd(6), rnd, live));
   }
+  // every answer starts with what was chosen, so everyone watching can see it
   function answer(S, slot, choice, rnd, live) {
     const a = S.ask; if (!a || a.slot !== slot) return null;
+    const out = decide(S, slot, choice, rnd, live);
+    return out ? [{ e: "chose", slot, q: a.q, choice }, ...out] : out;
+  }
+  function decide(S, slot, choice, rnd, live) {
+    const a = S.ask;
     S.ask = null;
     const o = a.opts;
     if (a.q === "pick") return moveBy(S, slot, o.dice[choice === 1 ? 1 : 0], rnd, live, { plum: true });
