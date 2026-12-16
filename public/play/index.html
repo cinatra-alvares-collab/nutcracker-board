@@ -453,7 +453,7 @@ body.people-only .namerow .pp,body.people-only #dlgSeg button[data-n="vs"],body.
 (function(){
 "use strict";
 const E=window.LMT;   // the shared rules (engine.js)
-const BUILD="21";   // must match the server; a page from an older build reloads itself
+const BUILD="22";   // must match the server; a page from an older build reloads itself
 const savedLocalRaw=(()=>{ try{ return sessionStorage.getItem("lmt-local-game"); }catch(e){ return null; } })();
 const NS="http://www.w3.org/2000/svg";
 const X0=119, Y0=128, C=101.6;
@@ -1413,7 +1413,7 @@ const tokenKey=c=>"lmt-token-"+c;
 function getToken(c){ try{ return sessionStorage.getItem(tokenKey(c)); }catch(e){ return null; } }
 function putToken(c,t){ try{ sessionStorage.setItem(tokenKey(c),t); }catch(e){} }
 function wsSend(m){ if(ws && ws.readyState===1) ws.send(JSON.stringify(m)); }
-function inviteLink(){ return location.origin+"/play/?join="+code; }
+function inviteLink(){ return "https://ocotillobloom.com/nutcrackerladdersandmousetails?join="+code; }
 function showInGame(){
   document.getElementById("lobby").hidden=true; document.getElementById("inGame").hidden=false;
   document.getElementById("countRow").hidden=true; document.getElementById("codeOut").textContent=code;
